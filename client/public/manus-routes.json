@@ -1,0 +1,7 @@
+{
+  "routes": [
+    { "path": "/", "title": "Visão geral" },
+    { "path": "/catalogo", "title": "Catálogo e estoque" },
+    { "path": "/404", "title": "Não encontrado" }
+  ]
+}

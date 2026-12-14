@@ -1,0 +1,157 @@
+# Arquitetura do FEPI ERP + PDV
+
+## Objetivo
+
+O sistema atende a Livraria Ramiro Gama da Federação Espírita Piauiense. A aplicação deve operar de forma permanente. Ela deve centralizar estoque, vendas, caixas, usuários, auditorias, relatórios e integrações.
+
+## Arquitetura escolhida
+
+- Frontend: React, TypeScript, Vite e Tailwind CSS.
+- Backend: Node.js, Express e tRPC.
+- Banco: MySQL gerenciado pelo projeto.
+- ORM: Drizzle ORM.
+- Autenticação inicial: OAuth institucional do template Manus.
+- API interna: procedimentos tRPC protegidos.
+- Deploy: container Node com Dockerfile do template.
+- Integrações futuras: Google Drive e MarketUP. Elas só entram após validação de documentos, formatos e credenciais.
+
+O banco é a fonte transacional. O Google Drive não substitui o banco. Arquivos de relatório, backup e integração terão registro de hash, destino e estado.
+
+## Estrutura de domínio
+
+```text
+client/
+  src/pages/              telas de negócio
+  src/components/         layout e componentes reutilizáveis
+server/
+  catalog.ts              regras e consultas do catálogo
+  routers.ts              contrato tRPC
+  db.ts                   conexão e helpers do banco
+drizzle/
+  schema.ts               tabelas e tipos persistentes
+  *.sql                   migrações versionadas
+shared/
+  const.ts                constantes compartilhadas
+architecture.md           decisões de arquitetura e design
+requirements.md           requisitos de produto
+historico_manutencao.md   histórico curto de mudanças e riscos
+```
+
+## Primeiro módulo
+
+O primeiro módulo é o Catálogo e Estoque inicial. Ele entrega:
+
+- cadastro e edição de produtos;
+- título, autor, editora, categoria, identificadores e preços;
+- estoque total, reservado, consignado e disponível;
+- busca textual;
+- filtros combináveis básicos;
+- paginação obrigatória;
+- mutações restritas a administradores;
+- leitura restrita a usuários autenticados;
+- auditoria de criação e edição;
+- validação de estoque para evitar saldo disponível negativo.
+
+A tela não lista todo o catálogo ao abrir. O operador precisa pedir uma consulta.
+
+## Segurança e autorização
+
+O starter já possui sessão OAuth, cookie seguro e procedimentos tRPC protegidos. O papel `admin` controla as primeiras mutações. O papel `user` pode consultar. A matriz de perfis institucionais será ampliada em uma etapa própria.
+
+O sistema não usa `/admin`. Todas as telas de operação ficam no frontend responsivo. O backend valida autorização, filtros e regras de estoque.
+
+## Dados e concorrência
+
+A consulta usa `limit`, `offset` e contagem total. O backend calcula o estoque disponível. Não há consulta por item. Isso evita N+1 no módulo inicial.
+
+O fluxo de venda ainda não foi criado. Quando entrar, ele deverá usar transação, idempotência e atualização condicional do estoque. A venda não poderá confiar só no estado do navegador.
+
+## Design
+
+### Estilos considerados
+
+- **Institucional editorial** — 0,06. Organização de acervo com sensação de biblioteca contemporânea.
+- **Console operacional escuro** — 0,04. Alta densidade e foco em caixa.
+- **Minimalismo natural** — 0,03. Espaço amplo e tom sereno para a rotina institucional.
+
+Foi escolhido **Institucional editorial**.
+
+### Movimento visual
+
+A interface combina editorial de acervo com painel operacional leve. Ela evita o aspecto de sistema financeiro genérico.
+
+### Princípios
+
+1. Clareza antes de densidade.
+2. Ação principal sempre visível.
+3. Estado do estoque sempre explícito.
+4. Responsividade desde o primeiro componente.
+
+### Paleta
+
+A paleta inicial usa verde profundo, verde sálvia, creme claro e dourado suave. Ela aproxima o sistema do caráter institucional e espiritual da FEPI. A paleta é uma primeira aproximação. A FEPI deve validar a identidade final quando fornecer os ativos oficiais.
+
+### Layout
+
+O layout usa navegação lateral recolhível e conteúdo alinhado à esquerda. O painel evita uma grade central rígida. A leitura começa com contexto, segue para métricas e termina em ações.
+
+### Elementos de assinatura
+
+- marca textual FEPI com símbolo circular simples;
+- pequenas etiquetas de estado para estoque;
+- linhas de tabela com bastante respiro e números alinhados.
+
+O símbolo é provisório. Ele não representa a logomarca oficial.
+
+### Interação
+
+A tela revela dados sob solicitação. O catálogo começa vazio. A busca é explícita. Cadastros usam diálogo curto. Mensagens confirmam o resultado sem esconder erro.
+
+### Animação
+
+A animação deve ser curta. Use transições de cor, sombra e opacidade. Não use movimento decorativo durante uma venda. Estados de carregamento devem manter a estrutura da tela.
+
+### Tipografia
+
+Use fonte de sistema para estabilidade. Títulos podem usar uma serifa discreta. Textos de operação usam sans-serif. A hierarquia usa contraste e peso, não apenas tamanho.
+
+### Essência da marca
+
+Painel confiável para organizar o acervo, a operação e a prestação de contas da FEPI.
+
+Personalidade: serena, cuidadosa e prática.
+
+### Voz
+
+- Cabeçalhos: diretos e calmos.
+- Botões: verbos no infinitivo.
+- Erros: dizer o que falhou e o próximo passo.
+
+Exemplos:
+
+- `Consultar catálogo`
+- `Estoque disponível para a próxima venda`
+
+### Cor de assinatura
+
+Verde profundo institucional: `#185547`.
+
+## Próximas fases
+
+1. Perfis institucionais, convites e auditoria de acesso.
+2. PDVs, terminais, heartbeat e caixas.
+3. Carrinho, pagamentos, comprovantes e idempotência.
+4. Consignações e documentos.
+5. Custos, DRE, taxas e resultados.
+6. Google Drive, MarketUP e exportações verificadas.
+7. Backups, instaladores e testes multiplataforma.
+
+## Limitações atuais
+
+- Ainda não existe login local por senha.
+- Ainda não existe venda.
+- Ainda não existe caixa.
+- Ainda não existe integração autenticada com Google Drive ou MarketUP.
+- Ainda não há instaladores nativos.
+- O símbolo visual da FEPI é provisório.
+- Não houve homologação em seis aparelhos físicos.

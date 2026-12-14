@@ -21,15 +21,18 @@ import {
 } from "@/components/ui/sidebar";
 import { startLogin } from "@/const";
 import { useIsMobile } from "@/hooks/useMobile";
-import { LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { BarChart3, BookOpen, CircleDollarSign, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import { Button } from "./ui/button";
 
 const menuItems = [
-  { icon: LayoutDashboard, label: "Page 1", path: "/" },
-  { icon: Users, label: "Page 2", path: "/some-path" },
+  { icon: LayoutDashboard, label: "Visão geral", path: "/" },
+  { icon: BookOpen, label: "Catálogo e estoque", path: "/catalogo" },
+  { icon: CircleDollarSign, label: "PDV e caixa", path: "/", soon: true },
+  { icon: BarChart3, label: "Relatórios", path: "/", soon: true },
+  { icon: Users, label: "Usuários e perfis", path: "/", soon: true },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
@@ -168,11 +171,13 @@ function DashboardLayoutContent({
               </button>
               {!isCollapsed ? (
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="font-semibold tracking-tight truncate">
-                    Navigation
-                  </span>
+                  <span className="flex size-8 items-center justify-center rounded-xl bg-[#d6aa4a] text-sm font-bold text-[#17342d]">F</span>
+                  <div className="min-w-0">
+                    <span className="block truncate text-sm font-semibold tracking-tight">FEPI ERP</span>
+                    <span className="block truncate text-[10px] uppercase tracking-[0.18em] text-[#b8d1c0]">Livraria</span>
+                  </div>
                 </div>
-              ) : null}
+              ) : <span className="flex size-8 items-center justify-center rounded-xl bg-[#d6aa4a] text-sm font-bold text-[#17342d]">F</span>}
             </div>
           </SidebarHeader>
 
@@ -191,7 +196,8 @@ function DashboardLayoutContent({
                       <item.icon
                         className={`h-4 w-4 ${isActive ? "text-primary" : ""}`}
                       />
-                      <span>{item.label}</span>
+                      <span className="flex-1">{item.label}</span>
+                      {!isCollapsed && item.soon ? <span className="text-[10px] uppercase tracking-[0.12em] text-sidebar-foreground/45">em breve</span> : null}
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 );
