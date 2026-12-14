@@ -72,6 +72,8 @@ As procedures agora usam autorização por domínio: `catalog.read` e `catalog.w
 
 O fluxo de venda exige `pos.sell`, terminal ativo e sessão de caixa aberta. A venda é criada em uma transação: valida os itens, verifica estoque disponível, baixa o estoque, grava cabeçalho, itens e um ou mais pagamentos e retorna um número de comprovante. A interface permite dividir o total entre PIX, dinheiro, débito, crédito e outro meio, sempre exigindo soma exata. A `idempotencyKey` única impede duplicação quando o cliente repete a confirmação. O comprovante consulta os snapshots dos itens e os pagamentos registrados, sem depender do estado atual do catálogo.
 
+As operações de pós-venda usam `sale_adjustments` e `sale_adjustment_items`. Cancelamento, estorno e devolução retornam os itens ao estoque; troca retorna os itens recebidos e baixa os itens de reposição na mesma transação. Cada operação exige motivo, operador e chave de idempotência. Quantidades já ajustadas não podem ser ajustadas novamente. A reversão financeira efetiva ainda depende da integração de pagamentos.
+
 O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
 
 `access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.
@@ -158,7 +160,7 @@ Verde profundo institucional: `#185547`.
 
 1. Aplicar a matriz fina de permissões em cada domínio e definir responsáveis institucionais.
 2. PDVs, terminais, heartbeat e caixas.
-3. Parcelamentos, cancelamentos, estornos, trocas e devoluções.
+3. Parcelamentos e integrações de pagamento.
 4. Consignações e documentos.
 5. Custos, DRE, taxas e resultados.
 6. Google Drive, MarketUP e exportações verificadas.

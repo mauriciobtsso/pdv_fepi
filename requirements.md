@@ -42,6 +42,10 @@
 - R053: A venda deve exigir que a soma dos pagamentos seja igual ao total.
 - R054: A venda deve usar chave de idempotência única.
 - R055: O sistema deve gerar comprovante com número, itens, total e pagamentos.
+- R056: O operador deve cancelar uma venda com motivo e reversão de estoque.
+- R057: O operador deve estornar ou devolver itens com controle de quantidade restante.
+- R058: O operador deve trocar itens com entrada dos itens devolvidos e saída dos itens de reposição.
+- R059: Operações de pós-venda devem ser idempotentes e auditadas.
 
 ## Requisitos preservados para as próximas fases
 
@@ -51,7 +55,7 @@
 - R020: Controlar sessões únicas por operador e terminal.
 - R021: Criar PDVs, caixas e terminais.
 - R022: Compartilhar estoque central entre todos os PDVs.
-- R023: Implementar cancelamento, estorno, troca e devolução.
+- R023: Integrar reversões financeiras de cancelamento, estorno, troca e devolução aos meios de pagamento.
 - R024: Implementar vendas com vendedor, operador, cliente e histórico imutável.
 - R025: Ampliar pagamentos para parcelados e outros fluxos autorizados; pagamentos múltiplos já estão disponíveis na interface.
 - R026: Aplicar idempotência também às integrações externas.

@@ -30,3 +30,40 @@ Implementar cancelamento, estorno, troca e devolução com trilha de auditoria, 
 
 - Parcelamento ainda não foi implementado.
 - Integrações com adquirência e emissão fiscal ainda não foram validadas.
+
+## 2026-12-14 — Cancelamento, estorno, troca e devolução
+
+### Pedido
+
+Implementar as quatro operações de pós-venda.
+
+### Ações
+
+- Modelei ajustes de venda e itens ajustados.
+- Implementei cancelamento da venda inteira.
+- Implementei estorno parcial por item.
+- Implementei devolução parcial por item.
+- Implementei troca com itens devolvidos e itens de reposição.
+- Reverti e baixei estoque na mesma transação.
+- Impedi ajuste acima da quantidade ainda disponível.
+- Exigi motivo, operador e chave de idempotência.
+- Adicionei ações ao comprovante visual.
+- Registrei as operações na auditoria de acesso.
+- Atualizei arquitetura e requisitos.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0005_sleepy_maria_hill.sql`.
+
+### Limitações
+
+- A reversão financeira real ainda não chama adquirente ou gateway.
+- A operação registra o valor do ajuste, mas a devolução do dinheiro depende da integração de pagamento.
+- A tela de troca seleciona um item de reposição por operação; o backend aceita mais de um.
+
+### Próximo passo prioritário
+
+Integrar parcelamento e reversão financeira aos meios de pagamento autorizados, sem avançar para integrações externas não validadas pela FEPI.

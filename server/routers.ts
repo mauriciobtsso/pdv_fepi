@@ -6,6 +6,7 @@ import { createProduct, getCatalogStats, listProducts, updateProduct } from "./c
 import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
 import { closeCash, createTerminal, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { createSale, getSaleReceipt, listRecentSales } from "./sales";
+import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
 
 const productInput = z.object({
@@ -86,6 +87,7 @@ export const appRouter = router({
     createSale: permissionProcedure("pos.sell").input(z.object({ terminalId: z.number().int().positive(), cashSessionId: z.number().int().positive(), idempotencyKey: z.string().trim().min(12).max(100), customerName: z.string().max(160).optional().nullable(), discount: z.coerce.number().min(0).max(999999999).default(0), items: z.array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive() })).min(1).max(100), payments: z.array(z.object({ method: z.enum(["cash", "debit", "credit", "pix", "other"]), amount: z.coerce.number().min(0).max(999999999), authorizationCode: z.string().max(120).optional().nullable() })).min(1).max(20) })).mutation(({ input, ctx }) => createSale(input, ctx.user.id)),
     recentSales: permissionProcedure("pos.sell").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(10) })).query(({ input }) => listRecentSales(input)),
     receipt: permissionProcedure("pos.sell").input(z.object({ saleId: z.number().int().positive() })).query(({ input }) => getSaleReceipt(input.saleId)),
+    adjustSale: permissionProcedure("pos.sell").input(z.object({ saleId: z.number().int().positive(), idempotencyKey: z.string().trim().min(12).max(100), operation: z.enum(["cancel", "refund", "return", "exchange"]), reason: z.string().trim().min(5).max(500), items: z.array(z.object({ saleItemId: z.number().int().positive(), quantity: z.number().int().positive() })).max(100).optional(), replacementItems: z.array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive() })).max(100).optional() })).mutation(({ input, ctx }) => createSaleAdjustment(input, ctx.user.id)),
   }),
 });
 

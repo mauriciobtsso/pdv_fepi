@@ -112,7 +112,7 @@ export const sales = mysqlTable("sales", {
   subtotal: decimal("subtotal", { precision: 12, scale: 2 }).notNull(),
   discount: decimal("discount", { precision: 12, scale: 2 }).notNull(),
   total: decimal("total", { precision: 12, scale: 2 }).notNull(),
-  status: mysqlEnum("status", ["completed", "cancelled"]).default("completed").notNull(),
+  status: mysqlEnum("status", ["completed", "cancelled", "partially_refunded", "refunded"]).default("completed").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("sales_cash_session_idx").on(table.cashSessionId), index("sales_operator_idx").on(table.operatorId), index("sales_created_idx").on(table.createdAt)]);
 
@@ -134,6 +134,28 @@ export const salePayments = mysqlTable("sale_payments", {
   authorizationCode: varchar("authorizationCode", { length: 120 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("sale_payments_sale_idx").on(table.saleId)]);
+
+export const saleAdjustments = mysqlTable("sale_adjustments", {
+  id: int("id").autoincrement().primaryKey(),
+  saleId: int("saleId").notNull(),
+  idempotencyKey: varchar("idempotencyKey", { length: 100 }).notNull().unique(),
+  operation: mysqlEnum("operation", ["cancel", "refund", "return", "exchange"]).notNull(),
+  operatorId: int("operatorId").notNull(),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  reason: varchar("reason", { length: 500 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("sale_adjustments_sale_idx").on(table.saleId), index("sale_adjustments_operator_idx").on(table.operatorId)]);
+
+export const saleAdjustmentItems = mysqlTable("sale_adjustment_items", {
+  id: int("id").autoincrement().primaryKey(),
+  adjustmentId: int("adjustmentId").notNull(),
+  saleItemId: int("saleItemId"),
+  productId: int("productId").notNull(),
+  titleSnapshot: varchar("titleSnapshot", { length: 255 }).notNull(),
+  quantity: int("quantity").notNull(),
+  unitPrice: decimal("unitPrice", { precision: 12, scale: 2 }).notNull(),
+  direction: mysqlEnum("direction", ["returned", "replacement"]).notNull(),
+}, table => [index("sale_adjustment_items_adjustment_idx").on(table.adjustmentId), index("sale_adjustment_items_product_idx").on(table.productId)]);
 
 export const products = mysqlTable(
   "products",
@@ -201,3 +223,5 @@ export type CashSession = typeof cashSessions.$inferSelect;
 export type Sale = typeof sales.$inferSelect;
 export type SaleItem = typeof saleItems.$inferSelect;
 export type SalePayment = typeof salePayments.$inferSelect;
+export type SaleAdjustment = typeof saleAdjustments.$inferSelect;
+export type SaleAdjustmentItem = typeof saleAdjustmentItems.$inferSelect;
