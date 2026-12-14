@@ -2,6 +2,7 @@
   "routes": [
     { "path": "/", "title": "Visão geral" },
     { "path": "/catalogo", "title": "Catálogo e estoque" },
+    { "path": "/pdv", "title": "PDV e caixa" },
     { "path": "/usuarios", "title": "Usuários e perfis" },
     { "path": "/404", "title": "Não encontrado" }
   ]

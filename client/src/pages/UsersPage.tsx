@@ -28,7 +28,7 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [profileOpen, setProfileOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
-  const isAdmin = currentUser?.role === "admin";
+  const isAdmin = currentUser?.role === "admin" || currentUser?.access?.permissions.some(permission => permission.code === "users.manage") === true;
   const utils = trpc.useUtils();
   const usersQuery = trpc.users.list.useQuery({ page, pageSize: 10, search: search || undefined, status }, { enabled: isAdmin });
   const profilesQuery = trpc.users.profiles.useQuery(undefined, { enabled: isAdmin });

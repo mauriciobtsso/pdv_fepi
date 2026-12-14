@@ -1,0 +1,82 @@
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { cashSessions, posTerminals } from "../drizzle/schema";
+import { getDb } from "./db";
+import { writeAccessAudit } from "./users";
+
+async function requireDb() {
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+  return db;
+}
+
+function amount(value: number | string) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um valor de caixa válido." });
+  return parsed.toFixed(2);
+}
+
+export async function listTerminals(input: { page: number; pageSize: number; status: "all" | "active" | "inactive" }) {
+  const db = await requireDb();
+  const page = Math.max(1, input.page);
+  const pageSize = Math.min(50, Math.max(1, input.pageSize));
+  const where = input.status === "all" ? undefined : eq(posTerminals.status, input.status);
+  const [rows, totalRows] = await Promise.all([
+    db.select().from(posTerminals).where(where).orderBy(posTerminals.name).limit(pageSize).offset((page - 1) * pageSize),
+    db.select({ total: sql<number>`count(*)` }).from(posTerminals).where(where),
+  ]);
+  const openSessions = rows.length ? await db.select().from(cashSessions).where(and(eq(cashSessions.status, "open"), inArray(cashSessions.terminalId, rows.map(row => row.id)))) : [];
+  return {
+    items: rows.map(terminal => ({ ...terminal, openSession: openSessions.find(session => session.terminalId === terminal.id) ?? null })),
+    total: Number(totalRows[0]?.total ?? 0), page, pageSize,
+    totalPages: Math.max(1, Math.ceil(Number(totalRows[0]?.total ?? 0) / pageSize)),
+  };
+}
+
+export async function createTerminal(input: { code: string; name: string; location?: string | null }, actorId: number) {
+  const db = await requireDb();
+  const code = input.code.trim().toUpperCase().replace(/[^A-Z0-9_-]+/g, "-");
+  if (!code) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe um código de terminal válido." });
+  try {
+    const result = await db.insert(posTerminals).values({ code, name: input.name.trim(), location: input.location?.trim() || null, createdBy: actorId });
+    const terminalId = Number(result[0].insertId);
+    await writeAccessAudit({ userId: actorId, action: "pos.terminal_created", success: true, details: { terminalId, code } });
+    return { id: terminalId, code };
+  } catch (error) {
+    if ((error as { code?: string } | null)?.code === "ER_DUP_ENTRY") throw new TRPCError({ code: "CONFLICT", message: "Já existe um terminal com este código." });
+    throw error;
+  }
+}
+
+export async function updateTerminalStatus(terminalId: number, status: "active" | "inactive", actorId: number) {
+  const db = await requireDb();
+  if (status === "inactive") {
+    const open = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.terminalId, terminalId), eq(cashSessions.status, "open"))).limit(1);
+    if (open[0]) throw new TRPCError({ code: "CONFLICT", message: "Feche o caixa antes de inativar o terminal." });
+  }
+  const result = await db.update(posTerminals).set({ status }).where(eq(posTerminals.id, terminalId));
+  if ((result[0] as { affectedRows?: number } | undefined)?.affectedRows !== 1) throw new TRPCError({ code: "NOT_FOUND", message: "Terminal não encontrado." });
+  await writeAccessAudit({ userId: actorId, action: `pos.terminal_${status}`, success: true, details: { terminalId } });
+  return { success: true } as const;
+}
+
+export async function openCash(input: { terminalId: number; openingAmount: number | string }, actorId: number) {
+  const db = await requireDb();
+  const terminal = await db.select().from(posTerminals).where(and(eq(posTerminals.id, input.terminalId), eq(posTerminals.status, "active"))).limit(1);
+  if (!terminal[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Terminal ativo não encontrado." });
+  const existing = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
+  if (existing[0]) throw new TRPCError({ code: "CONFLICT", message: "Este terminal já possui um caixa aberto." });
+  const result = await db.insert(cashSessions).values({ terminalId: input.terminalId, openedBy: actorId, openingAmount: amount(input.openingAmount) });
+  const sessionId = Number(result[0].insertId);
+  await writeAccessAudit({ userId: actorId, action: "pos.cash_opened", success: true, details: { sessionId, terminalId: input.terminalId } });
+  return { sessionId };
+}
+
+export async function closeCash(input: { sessionId: number; closingAmount: number | string; closingNotes?: string | null }, actorId: number) {
+  const db = await requireDb();
+  const current = await db.select().from(cashSessions).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open"))).limit(1);
+  if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Caixa aberto não encontrado." });
+  await db.update(cashSessions).set({ status: "closed", closedBy: actorId, closingAmount: amount(input.closingAmount), closingNotes: input.closingNotes?.trim() || null, closedAt: new Date() }).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open")));
+  await writeAccessAudit({ userId: actorId, action: "pos.cash_closed", success: true, details: { sessionId: input.sessionId, terminalId: current[0].terminalId } });
+  return { success: true } as const;
+}

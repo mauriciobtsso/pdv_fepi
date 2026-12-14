@@ -77,6 +77,30 @@ export const accessAuditLog = mysqlTable("access_audit_log", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("access_audit_user_idx").on(table.userId), index("access_audit_created_idx").on(table.createdAt)]);
 
+export const posTerminals = mysqlTable("pos_terminals", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 32 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  location: varchar("location", { length: 160 }),
+  status: mysqlEnum("status", ["active", "inactive"]).default("active").notNull(),
+  createdBy: int("createdBy").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => [index("pos_terminals_status_idx").on(table.status)]);
+
+export const cashSessions = mysqlTable("cash_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  terminalId: int("terminalId").notNull(),
+  openedBy: int("openedBy").notNull(),
+  openingAmount: decimal("openingAmount", { precision: 12, scale: 2 }).notNull(),
+  openedAt: timestamp("openedAt").defaultNow().notNull(),
+  status: mysqlEnum("status", ["open", "closed"]).default("open").notNull(),
+  closedBy: int("closedBy"),
+  closingAmount: decimal("closingAmount", { precision: 12, scale: 2 }),
+  closedAt: timestamp("closedAt"),
+  closingNotes: text("closingNotes"),
+}, table => [index("cash_sessions_terminal_idx").on(table.terminalId), index("cash_sessions_status_idx").on(table.status)]);
+
 export const products = mysqlTable(
   "products",
   {
@@ -138,3 +162,5 @@ export type Profile = typeof profiles.$inferSelect;
 export type Permission = typeof permissions.$inferSelect;
 export type OperatorInvite = typeof operatorInvites.$inferSelect;
 export type AccessAuditLog = typeof accessAuditLog.$inferSelect;
+export type PosTerminal = typeof posTerminals.$inferSelect;
+export type CashSession = typeof cashSessions.$inferSelect;

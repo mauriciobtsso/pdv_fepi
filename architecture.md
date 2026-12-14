@@ -68,6 +68,8 @@ O módulo de acesso usa quatro camadas:
 
 O middleware de procedimento protegido recusa sessão inexistente e conta suspensa. Os procedures administrativos exigem `role = admin`. Essa é uma camada inicial segura enquanto a matriz fina de permissões passa a ser usada em cada domínio. A interface também esconde ações administrativas para reduzir erro de operação, mas não é a barreira de segurança.
 
+As procedures agora usam autorização por domínio: `catalog.read` e `catalog.write` protegem o catálogo; `users.manage` protege usuários e perfis; `pos.open` protege terminais operacionais e caixa; `pos.manage` protege o cadastro e a situação dos terminais. O papel técnico `admin` mantém acesso amplo durante a transição. Os perfis padrão recebem permissões explícitas no catálogo de acesso.
+
 O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
 
 `access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.

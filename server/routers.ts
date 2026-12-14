@@ -1,9 +1,10 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { permissionProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
 import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
+import { closeCash, createTerminal, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { z } from "zod";
 
 const productInput = z.object({
@@ -58,21 +59,29 @@ export const appRouter = router({
   }),
 
   catalog: router({
-    stats: protectedProcedure.query(() => getCatalogStats()),
-    list: protectedProcedure.input(listInput).query(({ input }) => listProducts(input)),
-    create: adminProcedure.input(productInput).mutation(({ input, ctx }) => createProduct(input, ctx.user.id)),
-    update: adminProcedure.input(productInput.extend({ id: z.number().int().positive() })).mutation(({ input, ctx }) => updateProduct(input, ctx.user.id)),
+    stats: permissionProcedure("catalog.read").query(() => getCatalogStats()),
+    list: permissionProcedure("catalog.read").input(listInput).query(({ input }) => listProducts(input)),
+    create: permissionProcedure("catalog.write").input(productInput).mutation(({ input, ctx }) => createProduct(input, ctx.user.id)),
+    update: permissionProcedure("catalog.write").input(productInput.extend({ id: z.number().int().positive() })).mutation(({ input, ctx }) => updateProduct(input, ctx.user.id)),
   }),
 
   users: router({
-    list: adminProcedure.input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(12), search: z.string().max(255).optional(), status: z.enum(["all", "active", "suspended"]).default("all") })).query(({ input }) => listUsers(input)),
-    profiles: adminProcedure.query(async () => { await ensureAccessCatalog(); return listProfiles(); }),
-    permissions: adminProcedure.query(() => listPermissionCatalog()),
-    invites: adminProcedure.query(() => listPendingInvites()),
-    createProfile: adminProcedure.input(z.object({ name: z.string().trim().min(2).max(120), code: z.string().trim().min(2).max(64), description: z.string().max(255).optional().nullable(), permissionCodes: z.array(z.string().max(100)).max(100) })).mutation(({ input, ctx }) => createProfile(input, ctx.user.id)),
-    invite: adminProcedure.input(z.object({ email: z.string().email().max(320), profileId: z.number().int().positive(), expiresInDays: z.number().int().min(1).max(30).default(7) })).mutation(({ input, ctx }) => createOperatorInvite(input, ctx.user.id)),
-    setStatus: adminProcedure.input(z.object({ userId: z.number().int().positive(), status: z.enum(["active", "suspended"]) })).mutation(({ input, ctx }) => updateUserStatus(input.userId, input.status, ctx.user.id)),
-    assignProfile: adminProcedure.input(z.object({ userId: z.number().int().positive(), profileId: z.number().int().positive() })).mutation(({ input, ctx }) => assignUserProfile(input.userId, input.profileId, ctx.user.id)),
+    list: permissionProcedure("users.manage").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(12), search: z.string().max(255).optional(), status: z.enum(["all", "active", "suspended"]).default("all") })).query(({ input }) => listUsers(input)),
+    profiles: permissionProcedure("users.manage").query(async () => { await ensureAccessCatalog(); return listProfiles(); }),
+    permissions: permissionProcedure("users.manage").query(() => listPermissionCatalog()),
+    invites: permissionProcedure("users.manage").query(() => listPendingInvites()),
+    createProfile: permissionProcedure("users.manage").input(z.object({ name: z.string().trim().min(2).max(120), code: z.string().trim().min(2).max(64), description: z.string().max(255).optional().nullable(), permissionCodes: z.array(z.string().max(100)).max(100) })).mutation(({ input, ctx }) => createProfile(input, ctx.user.id)),
+    invite: permissionProcedure("users.manage").input(z.object({ email: z.string().email().max(320), profileId: z.number().int().positive(), expiresInDays: z.number().int().min(1).max(30).default(7) })).mutation(({ input, ctx }) => createOperatorInvite(input, ctx.user.id)),
+    setStatus: permissionProcedure("users.manage").input(z.object({ userId: z.number().int().positive(), status: z.enum(["active", "suspended"]) })).mutation(({ input, ctx }) => updateUserStatus(input.userId, input.status, ctx.user.id)),
+    assignProfile: permissionProcedure("users.manage").input(z.object({ userId: z.number().int().positive(), profileId: z.number().int().positive() })).mutation(({ input, ctx }) => assignUserProfile(input.userId, input.profileId, ctx.user.id)),
+  }),
+
+  pos: router({
+    terminals: permissionProcedure("pos.open").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(20), status: z.enum(["all", "active", "inactive"]).default("all") })).query(({ input }) => listTerminals(input)),
+    createTerminal: permissionProcedure("pos.manage").input(z.object({ code: z.string().trim().min(2).max(32), name: z.string().trim().min(2).max(120), location: z.string().max(160).optional().nullable() })).mutation(({ input, ctx }) => createTerminal(input, ctx.user.id)),
+    setTerminalStatus: permissionProcedure("pos.manage").input(z.object({ terminalId: z.number().int().positive(), status: z.enum(["active", "inactive"]) })).mutation(({ input, ctx }) => updateTerminalStatus(input.terminalId, input.status, ctx.user.id)),
+    openCash: permissionProcedure("pos.open").input(z.object({ terminalId: z.number().int().positive(), openingAmount: z.coerce.number().min(0).max(999999999) })).mutation(({ input, ctx }) => openCash(input, ctx.user.id)),
+    closeCash: permissionProcedure("pos.open").input(z.object({ sessionId: z.number().int().positive(), closingAmount: z.coerce.number().min(0).max(999999999), closingNotes: z.string().max(1000).optional().nullable() })).mutation(({ input, ctx }) => closeCash(input, ctx.user.id)),
   }),
 });
 

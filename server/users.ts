@@ -19,6 +19,7 @@ export const DEFAULT_PERMISSIONS = [
   { code: "stock.write", label: "Movimentar estoque", module: "Estoque" },
   { code: "pos.open", label: "Abrir e fechar caixa", module: "PDV" },
   { code: "pos.sell", label: "Registrar vendas", module: "PDV" },
+  { code: "pos.manage", label: "Gerenciar terminais", module: "PDV" },
   { code: "reports.read", label: "Consultar relatórios", module: "Relatórios" },
   { code: "users.manage", label: "Gerenciar usuários e perfis", module: "Acesso" },
   { code: "audit.read", label: "Consultar auditorias", module: "Acesso" },
@@ -29,6 +30,12 @@ const DEFAULT_PROFILES = [
   { code: "operator", name: "Operador de PDV", description: "Operação de vendas e consulta de estoque." },
   { code: "auditor", name: "Auditor", description: "Consulta de relatórios e registros de auditoria." },
 ];
+
+const DEFAULT_PROFILE_PERMISSIONS: Record<string, string[]> = {
+  administrator: DEFAULT_PERMISSIONS.map(permission => permission.code),
+  operator: ["catalog.read", "stock.read", "pos.open", "pos.sell"],
+  auditor: ["catalog.read", "stock.read", "reports.read", "audit.read"],
+};
 
 async function requireDb() {
   const db = await getDb();
@@ -43,9 +50,15 @@ export async function ensureAccessCatalog() {
 
   const [admin] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.code, "administrator")).limit(1);
   if (admin) {
-    const permissionRows = await db.select({ id: permissions.id }).from(permissions);
-    if (permissionRows.length > 0) {
-      await db.insert(profilePermissions).values(permissionRows.map(permission => ({ profileId: admin.id, permissionId: permission.id }))).onDuplicateKeyUpdate({ set: { profileId: sql`profileId` } });
+    const permissionRows = await db.select({ id: permissions.id, code: permissions.code }).from(permissions);
+    for (const profile of DEFAULT_PROFILES) {
+      const [profileRow] = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.code, profile.code)).limit(1);
+      if (!profileRow) continue;
+      const allowedCodes = DEFAULT_PROFILE_PERMISSIONS[profile.code] ?? [];
+      const profilePermissionRows = permissionRows.filter(permission => allowedCodes.includes(permission.code));
+      if (profilePermissionRows.length > 0) {
+        await db.insert(profilePermissions).values(profilePermissionRows.map(permission => ({ profileId: profileRow.id, permissionId: permission.id }))).onDuplicateKeyUpdate({ set: { profileId: sql`profileId` } });
+      }
     }
   }
 }

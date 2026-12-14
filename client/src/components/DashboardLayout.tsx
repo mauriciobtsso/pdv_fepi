@@ -30,7 +30,7 @@ import { Button } from "./ui/button";
 const menuItems = [
   { icon: LayoutDashboard, label: "Visão geral", path: "/" },
   { icon: BookOpen, label: "Catálogo e estoque", path: "/catalogo" },
-  { icon: CircleDollarSign, label: "PDV e caixa", path: "/", soon: true },
+  { icon: CircleDollarSign, label: "PDV e caixa", path: "/pdv" },
   { icon: BarChart3, label: "Relatórios", path: "/", soon: true },
   { icon: Users, label: "Usuários e perfis", path: "/usuarios" },
 ];

@@ -107,7 +107,7 @@ export default function CatalogPage() {
   const categories = Array.from(new Set((categoriesQuery.data?.items ?? []).map(item => item.category).filter(Boolean) as string[])).sort();
   const data = listQuery.data;
   const totalPages = data?.totalPages ?? 1;
-  const isAdmin = user?.role === "admin";
+  const isAdmin = user?.role === "admin" || user?.access?.permissions.some(permission => permission.code === "catalog.write") === true;
 
   return (
     <DashboardLayout>

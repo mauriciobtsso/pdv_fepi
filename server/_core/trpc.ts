@@ -2,6 +2,7 @@ import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
+import { getUserAccessSummary } from "../users";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -29,6 +30,23 @@ const requireUser = t.middleware(async opts => {
 });
 
 export const protectedProcedure = t.procedure.use(requireUser);
+
+function buildPermissionProcedure(permissionCode: string) {
+  return t.procedure.use(async opts => {
+    const { ctx, next } = opts;
+    if (!ctx.user || ctx.user.status !== "active") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "A conta não pode acessar esta funcionalidade." });
+    }
+    if (ctx.user.role === "admin") return next({ ctx: { ...ctx, user: ctx.user } });
+    const access = await getUserAccessSummary(ctx.user.id);
+    if (!access.permissions.some(item => item.code === permissionCode)) {
+      throw new TRPCError({ code: "FORBIDDEN", message: `Permissão necessária: ${permissionCode}.` });
+    }
+    return next({ ctx: { ...ctx, user: ctx.user } });
+  });
+}
+
+export const permissionProcedure = (permissionCode: string) => buildPermissionProcedure(permissionCode);
 
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {

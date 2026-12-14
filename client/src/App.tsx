@@ -6,6 +6,7 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import CatalogPage from "./pages/CatalogPage";
 import Home from "./pages/Home";
+import PosPage from "./pages/PosPage";
 import UsersPage from "./pages/UsersPage";
 
 function Router() {
@@ -13,6 +14,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/catalogo" component={CatalogPage} />
+      <Route path="/pdv" component={PosPage} />
       <Route path="/usuarios" component={UsersPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />

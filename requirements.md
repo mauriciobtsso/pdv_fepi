@@ -30,6 +30,11 @@
 - R041: Alterações de acesso e aceitação de convites devem gerar auditoria.
 - R042: Contas suspensas não podem usar procedimentos protegidos.
 - R043: A área de acesso deve funcionar em `/usuarios`, sem rota `/admin`.
+- R044: Procedures de catálogo, acesso e PDV devem exigir permissões específicas por domínio.
+- R045: O sistema deve cadastrar terminais com código, nome, local e situação.
+- R046: O sistema deve permitir no máximo um caixa aberto por terminal.
+- R047: O sistema deve registrar abertura e fechamento de caixa com valores, operador, horário e observações.
+- R048: Um terminal com caixa aberto não pode ser inativado.
 
 ## Requisitos preservados para as próximas fases
 

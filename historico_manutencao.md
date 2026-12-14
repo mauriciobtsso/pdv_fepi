@@ -1,57 +1,43 @@
 
-## 2026-12-14 — Autenticação e controle de usuários
+## 2026-12-14 — Permissões finas, terminais e caixa
 
 ### Pedido
 
-Implementar autenticação e controle de usuários para o PDV sobre o OAuth existente. Documentar a arquitetura.
+Aplicar permissões finas nos módulos existentes. Depois implementar PDVs, terminais e caixa.
 
 ### Ações
 
-- Ampliei o schema com estado de conta, perfis e permissões.
-- Criei relações entre usuários, perfis e permissões.
-- Criei convites individuais com expiração e uso único.
-- Criei auditoria de acesso.
-- Criei procedures tRPC administrativos.
-- Bloqueei contas suspensas nos procedimentos protegidos.
-- Criei a tela `/usuarios`.
-- Adicionei busca, filtro e paginação de usuários.
-- Adicionei ativação, suspensão e atribuição de perfil.
-- Adicionei criação de perfis e seleção de permissões.
-- Adicionei criação e listagem de convites pendentes.
-- Atualizei arquitetura, requisitos e README.
+- Criei middleware de autorização por código de permissão.
+- Protegi catálogo com `catalog.read` e `catalog.write`.
+- Protegi usuários e perfis com `users.manage`.
+- Criei `pos.manage` para gerenciar terminais.
+- Apliquei `pos.open` às consultas operacionais e ao caixa.
+- Atualizei os vínculos dos perfis padrão.
+- Modelei terminais e sessões de caixa.
+- Implementei cadastro de terminal.
+- Implementei ativação e inativação de terminal.
+- Implementei abertura de caixa.
+- Implementei fechamento de caixa.
+- Impedi mais de um caixa aberto no mesmo terminal.
+- Impedi inativar terminal com caixa aberto.
+- Registrei eventos operacionais na auditoria de acesso.
+- Criei a tela `/pdv`.
+- Atualizei menu, manifesto, painel e documentação.
 
-### Erros e falhas
-
-- A primeira checagem encontrou booleano em coluna de auditoria inteira.
-- A primeira tentativa de inserção também revelou o contrato inteiro do schema.
-- Não houve falha após a correção.
-
-### Solução
-
-- Mantive booleano na função interna de auditoria.
-- Converti o valor para `1` ou `0` antes da escrita MySQL.
-- Mantive o fluxo local por OAuth.
-
-### Testes executados
-
-- `pnpm check` passou após a correção.
-
-### Evidências obtidas
+### Testes e evidências
 
 - `pnpm check` passou.
 - `pnpm test` passou com 7 arquivos e 118 testes.
 - `pnpm build` passou.
-- `pnpm db:push` gerou e aplicou `0002_moaning_menace.sql`.
-- O health check respondeu `{"status":"ok"}`.
-- O manifesto respondeu HTTP 200 e incluiu `/usuarios`.
-- A rota `/usuarios` respondeu HTTP 200.
-- O teste direcionado cobriu conta ativa, conta suspensa e papel administrativo.
+- `pnpm db:push` gerou e aplicou `0003_curious_beast.sql`.
+- Health check respondeu HTTP 200.
+- Manifesto respondeu HTTP 200 e incluiu `/pdv`.
+- Rota `/pdv` respondeu HTTP 200.
 
 ### Riscos pendentes
 
-- O fluxo ainda depende do OAuth institucional do template.
-- Login local, recuperação, SMS e TOTP não foram implementados.
-- A matriz fina ainda precisa ser aplicada em cada módulo de negócio.
-- A política de retenção e revogação deve ser validada pela FEPI.
-- O token de convite precisa ser distribuído por canal institucional seguro.
-- O build ainda emite aviso não bloqueante sobre o script de configuração do template e o tamanho do bundle.
+- O fluxo de venda ainda não existe.
+- Pagamentos, comprovantes e idempotência ainda não existem.
+- O papel técnico `admin` ainda tem acesso amplo durante a transição.
+- A matriz final de responsáveis e perfis deve ser validada pela FEPI.
+- O módulo ainda não foi homologado em terminais físicos.
