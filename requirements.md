@@ -53,7 +53,7 @@
 - R022: Compartilhar estoque central entre todos os PDVs.
 - R023: Implementar cancelamento, estorno, troca e devolução.
 - R024: Implementar vendas com vendedor, operador, cliente e histórico imutável.
-- R025: Ampliar pagamentos para parcelados e múltiplos meios na interface.
+- R025: Ampliar pagamentos para parcelados e outros fluxos autorizados; pagamentos múltiplos já estão disponíveis na interface.
 - R026: Aplicar idempotência também às integrações externas.
 - R027: Implementar consignações sem baixa antecipada.
 - R028: Implementar custos fiscais, custo histórico e DRE.

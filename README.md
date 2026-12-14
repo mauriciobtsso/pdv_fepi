@@ -4,7 +4,7 @@ Sistema institucional para a Livraria Ramiro Gama da Federação Espírita Piaui
 
 ## Estado atual
 
-A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos, idempotência e comprovantes, banco MySQL com Drizzle ORM e API tRPC protegida.
+A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, idempotência e comprovantes, banco MySQL com Drizzle ORM e API tRPC protegida.
 
 Ainda não há venda, caixa, MarketUP, Google Drive, login por senha, recuperação de conta, MFA ou instaladores nativos.
 
@@ -42,4 +42,4 @@ Não use `/admin`. Não coloque credenciais no código. Não publique dados inst
 
 ## Próxima etapa sugerida
 
-Implementar cancelamentos, estornos, trocas, devoluções, pagamentos mistos e integrações externas. A matriz está em `requirements.md`.
+Implementar parcelamentos, cancelamentos, estornos, trocas, devoluções e integrações externas. A matriz está em `requirements.md`.
