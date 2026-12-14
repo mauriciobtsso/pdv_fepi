@@ -70,6 +70,8 @@ O middleware de procedimento protegido recusa sessão inexistente e conta suspen
 
 As procedures agora usam autorização por domínio: `catalog.read` e `catalog.write` protegem o catálogo; `users.manage` protege usuários e perfis; `pos.open` protege terminais operacionais e caixa; `pos.manage` protege o cadastro e a situação dos terminais. O papel técnico `admin` mantém acesso amplo durante a transição. Os perfis padrão recebem permissões explícitas no catálogo de acesso.
 
+O fluxo de venda exige `pos.sell`, terminal ativo e sessão de caixa aberta. A venda é criada em uma transação: valida os itens, verifica estoque disponível, baixa o estoque, grava cabeçalho, itens e pagamentos e retorna um número de comprovante. A `idempotencyKey` única impede duplicação quando o cliente repete a confirmação. O comprovante consulta os snapshots dos itens e os pagamentos registrados, sem depender do estado atual do catálogo.
+
 O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
 
 `access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.
@@ -156,7 +158,7 @@ Verde profundo institucional: `#185547`.
 
 1. Aplicar a matriz fina de permissões em cada domínio e definir responsáveis institucionais.
 2. PDVs, terminais, heartbeat e caixas.
-3. Carrinho, pagamentos, comprovantes e idempotência.
+3. Pagamentos mistos, cancelamentos, estornos, trocas e devoluções.
 4. Consignações e documentos.
 5. Custos, DRE, taxas e resultados.
 6. Google Drive, MarketUP e exportações verificadas.

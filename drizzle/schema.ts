@@ -101,6 +101,40 @@ export const cashSessions = mysqlTable("cash_sessions", {
   closingNotes: text("closingNotes"),
 }, table => [index("cash_sessions_terminal_idx").on(table.terminalId), index("cash_sessions_status_idx").on(table.status)]);
 
+export const sales = mysqlTable("sales", {
+  id: int("id").autoincrement().primaryKey(),
+  receiptNumber: varchar("receiptNumber", { length: 40 }).notNull().unique(),
+  idempotencyKey: varchar("idempotencyKey", { length: 100 }).notNull().unique(),
+  terminalId: int("terminalId").notNull(),
+  cashSessionId: int("cashSessionId").notNull(),
+  operatorId: int("operatorId").notNull(),
+  customerName: varchar("customerName", { length: 160 }),
+  subtotal: decimal("subtotal", { precision: 12, scale: 2 }).notNull(),
+  discount: decimal("discount", { precision: 12, scale: 2 }).notNull(),
+  total: decimal("total", { precision: 12, scale: 2 }).notNull(),
+  status: mysqlEnum("status", ["completed", "cancelled"]).default("completed").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("sales_cash_session_idx").on(table.cashSessionId), index("sales_operator_idx").on(table.operatorId), index("sales_created_idx").on(table.createdAt)]);
+
+export const saleItems = mysqlTable("sale_items", {
+  id: int("id").autoincrement().primaryKey(),
+  saleId: int("saleId").notNull(),
+  productId: int("productId").notNull(),
+  titleSnapshot: varchar("titleSnapshot", { length: 255 }).notNull(),
+  unitPrice: decimal("unitPrice", { precision: 12, scale: 2 }).notNull(),
+  quantity: int("quantity").notNull(),
+  lineTotal: decimal("lineTotal", { precision: 12, scale: 2 }).notNull(),
+}, table => [index("sale_items_sale_idx").on(table.saleId), index("sale_items_product_idx").on(table.productId)]);
+
+export const salePayments = mysqlTable("sale_payments", {
+  id: int("id").autoincrement().primaryKey(),
+  saleId: int("saleId").notNull(),
+  method: mysqlEnum("method", ["cash", "debit", "credit", "pix", "other"]).notNull(),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  authorizationCode: varchar("authorizationCode", { length: 120 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("sale_payments_sale_idx").on(table.saleId)]);
+
 export const products = mysqlTable(
   "products",
   {
@@ -164,3 +198,6 @@ export type OperatorInvite = typeof operatorInvites.$inferSelect;
 export type AccessAuditLog = typeof accessAuditLog.$inferSelect;
 export type PosTerminal = typeof posTerminals.$inferSelect;
 export type CashSession = typeof cashSessions.$inferSelect;
+export type Sale = typeof sales.$inferSelect;
+export type SaleItem = typeof saleItems.$inferSelect;
+export type SalePayment = typeof salePayments.$inferSelect;

@@ -29,6 +29,13 @@
       "when": 1797277144180,
       "tag": "0003_curious_beast",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "5",
+      "when": 1797277672736,
+      "tag": "0004_graceful_zodiak",
+      "breakpoints": true
     }
   ]
 }

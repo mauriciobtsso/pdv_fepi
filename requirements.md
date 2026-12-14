@@ -35,6 +35,13 @@
 - R046: O sistema deve permitir no máximo um caixa aberto por terminal.
 - R047: O sistema deve registrar abertura e fechamento de caixa com valores, operador, horário e observações.
 - R048: Um terminal com caixa aberto não pode ser inativado.
+- R049: O operador deve montar um carrinho com produtos disponíveis e quantidades.
+- R050: A venda deve exigir terminal e caixa abertos.
+- R051: A venda deve baixar estoque em transação e impedir saldo disponível insuficiente.
+- R052: A venda deve aceitar pagamentos em dinheiro, débito, crédito, PIX ou outro meio.
+- R053: A venda deve exigir que a soma dos pagamentos seja igual ao total.
+- R054: A venda deve usar chave de idempotência única.
+- R055: O sistema deve gerar comprovante com número, itens, total e pagamentos.
 
 ## Requisitos preservados para as próximas fases
 
@@ -44,10 +51,10 @@
 - R020: Controlar sessões únicas por operador e terminal.
 - R021: Criar PDVs, caixas e terminais.
 - R022: Compartilhar estoque central entre todos os PDVs.
-- R023: Implementar reserva, baixa, cancelamento, estorno, troca e devolução.
+- R023: Implementar cancelamento, estorno, troca e devolução.
 - R024: Implementar vendas com vendedor, operador, cliente e histórico imutável.
-- R025: Implementar pagamentos simples, parcelados e mistos.
-- R026: Implementar idempotência para vendas e integrações.
+- R025: Ampliar pagamentos para parcelados e múltiplos meios na interface.
+- R026: Aplicar idempotência também às integrações externas.
 - R027: Implementar consignações sem baixa antecipada.
 - R028: Implementar custos fiscais, custo histórico e DRE.
 - R029: Implementar relatórios, OFX gerencial e comprovantes.
