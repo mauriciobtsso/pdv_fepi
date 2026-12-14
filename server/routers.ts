@@ -3,6 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
+import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
 import { z } from "zod";
 
 const productInput = z.object({
@@ -38,7 +39,17 @@ const listInput = z.object({
 export const appRouter = router({
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(async opts => {
+      if (!opts.ctx.user) return null;
+      await claimPendingInvite(opts.ctx.user.id, opts.ctx.user.email);
+      let access: Awaited<ReturnType<typeof getUserAccessSummary>> = { profiles: [], permissions: [] };
+      try {
+        access = await getUserAccessSummary(opts.ctx.user.id);
+      } catch {
+        // A sessão OAuth continua válida durante a migração ou em testes sem o banco de acesso.
+      }
+      return { ...opts.ctx.user, access };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -51,6 +62,17 @@ export const appRouter = router({
     list: protectedProcedure.input(listInput).query(({ input }) => listProducts(input)),
     create: adminProcedure.input(productInput).mutation(({ input, ctx }) => createProduct(input, ctx.user.id)),
     update: adminProcedure.input(productInput.extend({ id: z.number().int().positive() })).mutation(({ input, ctx }) => updateProduct(input, ctx.user.id)),
+  }),
+
+  users: router({
+    list: adminProcedure.input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(12), search: z.string().max(255).optional(), status: z.enum(["all", "active", "suspended"]).default("all") })).query(({ input }) => listUsers(input)),
+    profiles: adminProcedure.query(async () => { await ensureAccessCatalog(); return listProfiles(); }),
+    permissions: adminProcedure.query(() => listPermissionCatalog()),
+    invites: adminProcedure.query(() => listPendingInvites()),
+    createProfile: adminProcedure.input(z.object({ name: z.string().trim().min(2).max(120), code: z.string().trim().min(2).max(64), description: z.string().max(255).optional().nullable(), permissionCodes: z.array(z.string().max(100)).max(100) })).mutation(({ input, ctx }) => createProfile(input, ctx.user.id)),
+    invite: adminProcedure.input(z.object({ email: z.string().email().max(320), profileId: z.number().int().positive(), expiresInDays: z.number().int().min(1).max(30).default(7) })).mutation(({ input, ctx }) => createOperatorInvite(input, ctx.user.id)),
+    setStatus: adminProcedure.input(z.object({ userId: z.number().int().positive(), status: z.enum(["active", "suspended"]) })).mutation(({ input, ctx }) => updateUserStatus(input.userId, input.status, ctx.user.id)),
+    assignProfile: adminProcedure.input(z.object({ userId: z.number().int().positive(), profileId: z.number().int().positive() })).mutation(({ input, ctx }) => assignUserProfile(input.userId, input.profileId, ctx.user.id)),
   }),
 });
 

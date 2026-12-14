@@ -1,67 +1,57 @@
-# Histórico de manutenção
 
-## 2026-12-14 — Fundação e primeiro módulo
+## 2026-12-14 — Autenticação e controle de usuários
 
 ### Pedido
 
-Iniciar o desenvolvimento do ERP + PDV da Livraria Ramiro Gama. Começar pela arquitetura e pelo primeiro módulo funcional.
+Implementar autenticação e controle de usuários para o PDV sobre o OAuth existente. Documentar a arquitetura.
 
 ### Ações
 
-- Criei o projeto `fepierp`.
-- Ativei backend e banco gerenciado.
-- Li o template, o guia Web e os manifestos existentes.
-- Mantive o OAuth do template.
-- Criei `architecture.md`.
-- Criei `requirements.md`.
-- Criei este histórico.
-- Modelei produtos, estoque e auditoria.
-- Criei consultas paginadas.
-- Criei busca e filtros.
-- Criei cadastro e edição de produtos.
-- Criei o painel inicial.
+- Ampliei o schema com estado de conta, perfis e permissões.
+- Criei relações entre usuários, perfis e permissões.
+- Criei convites individuais com expiração e uso único.
+- Criei auditoria de acesso.
+- Criei procedures tRPC administrativos.
+- Bloqueei contas suspensas nos procedimentos protegidos.
+- Criei a tela `/usuarios`.
+- Adicionei busca, filtro e paginação de usuários.
+- Adicionei ativação, suspensão e atribuição de perfil.
+- Adicionei criação de perfis e seleção de permissões.
+- Adicionei criação e listagem de convites pendentes.
+- Atualizei arquitetura, requisitos e README.
 
 ### Erros e falhas
 
-- A inspeção direta dos estilos do site da FEPI retornou HTTP 403.
-- Não recebi a logomarca oficial no projeto.
+- A primeira checagem encontrou booleano em coluna de auditoria inteira.
+- A primeira tentativa de inserção também revelou o contrato inteiro do schema.
+- Não houve falha após a correção.
 
 ### Solução
 
-- Usei uma paleta inicial aproximada.
-- Marquei o símbolo visual como provisório.
-- Deixei a troca da marca para uma etapa com ativo oficial.
+- Mantive booleano na função interna de auditoria.
+- Converti o valor para `1` ou `0` antes da escrita MySQL.
+- Mantive o fluxo local por OAuth.
 
-### Testes planejados
+### Testes executados
 
-- `pnpm check`.
-- `pnpm test`.
-- `pnpm build`.
-- Migração em banco isolado.
-- Verificação HTTP do health check.
-- Verificação HTTP da rota de catálogo.
+- `pnpm check` passou após a correção.
+
+### Evidências obtidas
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0002_moaning_menace.sql`.
+- O health check respondeu `{"status":"ok"}`.
+- O manifesto respondeu HTTP 200 e incluiu `/usuarios`.
+- A rota `/usuarios` respondeu HTTP 200.
+- O teste direcionado cobriu conta ativa, conta suspensa e papel administrativo.
 
 ### Riscos pendentes
 
-- O banco gerenciado é compartilhado entre desenvolvimento e produção.
-- Ainda não validei dados reais do MarketUP.
-- Ainda não validei as pastas do Google Drive.
-- O fluxo de venda ainda não existe.
-- A autenticação local ainda não existe.
-- A homologação em aparelhos físicos ainda não existe.
-
-### Evidências obtidas nesta etapa
-
-- `pnpm check` passou.
-- `pnpm test` passou com 6 arquivos e 114 testes.
-- `pnpm build` passou.
-- A migração `0001_purple_titanium_man.sql` foi gerada e aplicada.
-- O health check respondeu `{"status":"ok"}`.
-- O manifesto `/manus-routes.json` respondeu JSON válido.
-- A rota `/catalogo` respondeu HTTP 200.
-- O servidor Webdev ficou ativo na porta 3000.
-- O build emitiu avisos não bloqueantes sobre o script de configuração do template e o tamanho do bundle.
-
-### Estado de entrega
-
-A fundação e o primeiro módulo estão implementados no ambiente do projeto. A etapa não inclui checkpoint publicado, venda real, homologação física ou integração externa concluída.
+- O fluxo ainda depende do OAuth institucional do template.
+- Login local, recuperação, SMS e TOTP não foram implementados.
+- A matriz fina ainda precisa ser aplicada em cada módulo de negócio.
+- A política de retenção e revogação deve ser validada pela FEPI.
+- O token de convite precisa ser distribuído por canal institucional seguro.
+- O build ainda emite aviso não bloqueante sobre o script de configuração do template e o tamanho do bundle.

@@ -15,6 +15,13 @@
       "when": 1797275471828,
       "tag": "0001_purple_titanium_man",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1797276504982,
+      "tag": "0002_moaning_menace",
+      "breakpoints": true
     }
   ]
 }

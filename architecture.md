@@ -25,6 +25,7 @@ client/
   src/components/         layout e componentes reutilizáveis
 server/
   catalog.ts              regras e consultas do catálogo
+  users.ts                usuários, perfis, convites e auditoria de acesso
   routers.ts              contrato tRPC
   db.ts                   conexão e helpers do banco
 drizzle/
@@ -56,7 +57,20 @@ A tela não lista todo o catálogo ao abrir. O operador precisa pedir uma consul
 
 ## Segurança e autorização
 
-O starter já possui sessão OAuth, cookie seguro e procedimentos tRPC protegidos. O papel `admin` controla as primeiras mutações. O papel `user` pode consultar. A matriz de perfis institucionais será ampliada em uma etapa própria.
+O starter possui sessão OAuth institucional, cookie seguro e procedimentos tRPC protegidos. O papel técnico `admin` protege a gestão de acesso. A tela não usa `/admin`: ela fica em `/usuarios`, dentro da navegação normal, e o backend mantém a autorização.
+
+O módulo de acesso usa quatro camadas:
+
+1. `users` identifica a pessoa pelo `openId` OAuth, e-mail e estado `active` ou `suspended`.
+2. `profiles` representa funções institucionais, como Administrador, Operador de PDV e Auditor.
+3. `permissions` representa capacidades pequenas e auditáveis, como `pos.sell` e `users.manage`.
+4. `user_profiles` e `profile_permissions` relacionam pessoas, perfis e permissões sem contas compartilhadas.
+
+O middleware de procedimento protegido recusa sessão inexistente e conta suspensa. Os procedures administrativos exigem `role = admin`. Essa é uma camada inicial segura enquanto a matriz fina de permissões passa a ser usada em cada domínio. A interface também esconde ações administrativas para reduzir erro de operação, mas não é a barreira de segurança.
+
+O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
+
+`access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.
 
 O sistema não usa `/admin`. Todas as telas de operação ficam no frontend responsivo. O backend valida autorização, filtros e regras de estoque.
 
@@ -138,7 +152,7 @@ Verde profundo institucional: `#185547`.
 
 ## Próximas fases
 
-1. Perfis institucionais, convites e auditoria de acesso.
+1. Aplicar a matriz fina de permissões em cada domínio e definir responsáveis institucionais.
 2. PDVs, terminais, heartbeat e caixas.
 3. Carrinho, pagamentos, comprovantes e idempotência.
 4. Consignações e documentos.

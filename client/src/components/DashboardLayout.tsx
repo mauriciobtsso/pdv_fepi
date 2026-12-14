@@ -32,7 +32,7 @@ const menuItems = [
   { icon: BookOpen, label: "Catálogo e estoque", path: "/catalogo" },
   { icon: CircleDollarSign, label: "PDV e caixa", path: "/", soon: true },
   { icon: BarChart3, label: "Relatórios", path: "/", soon: true },
-  { icon: Users, label: "Usuários e perfis", path: "/", soon: true },
+  { icon: Users, label: "Usuários e perfis", path: "/usuarios" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

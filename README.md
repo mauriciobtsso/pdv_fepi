@@ -4,13 +4,13 @@ Sistema institucional para a Livraria Ramiro Gama da Federação Espírita Piaui
 
 ## Estado atual
 
-A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição para administradores, estoque total, reservado, consignado e disponível, auditoria de criação e edição, banco MySQL com Drizzle ORM e API tRPC protegida.
+A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição para administradores, estoque total, reservado, consignado e disponível, auditoria de criação e edição, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, banco MySQL com Drizzle ORM e API tRPC protegida.
 
-Ainda não há venda, caixa, MarketUP, Google Drive, login por senha ou instaladores nativos.
+Ainda não há venda, caixa, MarketUP, Google Drive, login por senha, recuperação de conta, MFA ou instaladores nativos.
 
 ## Arquivos de referência
 
-`architecture.md` registra a arquitetura e o design. `requirements.md` registra os requisitos por fase. `historico_manutencao.md` registra pedidos, ações, testes e riscos. `drizzle/schema.ts` contém o modelo persistente. `server/catalog.ts` contém as regras do catálogo. `server/routers.ts` contém o contrato da API. `client/src/pages/CatalogPage.tsx` contém a tela do catálogo.
+`architecture.md` registra a arquitetura e o design. `requirements.md` registra os requisitos por fase. `historico_manutencao.md` registra pedidos, ações, testes e riscos. `drizzle/schema.ts` contém o modelo persistente. `server/catalog.ts` contém as regras do catálogo. `server/users.ts` contém as regras de acesso. `server/routers.ts` contém o contrato da API. `client/src/pages/CatalogPage.tsx` e `client/src/pages/UsersPage.tsx` contêm as telas funcionais.
 
 ## Como executar
 
@@ -42,4 +42,4 @@ Não use `/admin`. Não coloque credenciais no código. Não publique dados inst
 
 ## Próxima etapa sugerida
 
-Implementar perfis institucionais e permissões, depois PDVs e abertura de caixa. A matriz está em `requirements.md`.
+Aplicar permissões finas nos módulos de negócio, depois PDVs e abertura de caixa. A matriz está em `requirements.md`.

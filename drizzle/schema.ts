@@ -4,6 +4,7 @@ import {
   int,
   mysqlEnum,
   mysqlTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -18,10 +19,63 @@ export const users = mysqlTable("users", {
   loginMethod: varchar("loginMethod", { length: 64 }),
   teamRole: varchar("teamRole", { length: 64 }),
   role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
+  status: mysqlEnum("status", ["active", "suspended"]).default("active").notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
   lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
 });
+
+export const profiles = mysqlTable("profiles", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  name: varchar("name", { length: 120 }).notNull(),
+  description: varchar("description", { length: 255 }),
+  isSystem: int("isSystem").default(0).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export const permissions = mysqlTable("permissions", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 100 }).notNull().unique(),
+  label: varchar("label", { length: 160 }).notNull(),
+  module: varchar("module", { length: 80 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export const profilePermissions = mysqlTable("profile_permissions", {
+  profileId: int("profileId").notNull(),
+  permissionId: int("permissionId").notNull(),
+}, table => [primaryKey({ columns: [table.profileId, table.permissionId] })]);
+
+export const userProfiles = mysqlTable("user_profiles", {
+  userId: int("userId").notNull(),
+  profileId: int("profileId").notNull(),
+  assignedBy: int("assignedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [primaryKey({ columns: [table.userId, table.profileId] }), index("user_profiles_user_idx").on(table.userId)]);
+
+export const operatorInvites = mysqlTable("operator_invites", {
+  id: int("id").autoincrement().primaryKey(),
+  email: varchar("email", { length: 320 }).notNull(),
+  tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
+  profileId: int("profileId").notNull(),
+  invitedBy: int("invitedBy").notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  usedAt: timestamp("usedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("operator_invites_email_idx").on(table.email)]);
+
+export const accessAuditLog = mysqlTable("access_audit_log", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId"),
+  action: varchar("action", { length: 80 }).notNull(),
+  success: int("success").notNull(),
+  ipAddress: varchar("ipAddress", { length: 64 }),
+  userAgent: varchar("userAgent", { length: 512 }),
+  details: text("details"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("access_audit_user_idx").on(table.userId), index("access_audit_created_idx").on(table.createdAt)]);
 
 export const products = mysqlTable(
   "products",
@@ -80,3 +134,7 @@ export type InsertUser = typeof users.$inferInsert;
 export type Product = typeof products.$inferSelect;
 export type InsertProduct = typeof products.$inferInsert;
 export type ProductAuditLog = typeof productAuditLog.$inferSelect;
+export type Profile = typeof profiles.$inferSelect;
+export type Permission = typeof permissions.$inferSelect;
+export type OperatorInvite = typeof operatorInvites.$inferSelect;
+export type AccessAuditLog = typeof accessAuditLog.$inferSelect;

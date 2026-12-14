@@ -19,10 +19,22 @@
 - R015: A interface deve funcionar em celular, tablet e desktop.
 - R016: O código deve evitar consultas N+1 no catálogo.
 
+## Requisitos de acesso implementados nesta fase
+
+- R035: O sistema deve usar usuários individuais identificados pelo OAuth institucional.
+- R036: O sistema deve permitir perfis padrão e perfis personalizados.
+- R037: O sistema deve relacionar perfis a permissões de funcionalidades.
+- R038: O administrador deve listar usuários com busca, filtro de status e paginação.
+- R039: O administrador deve ativar, suspender e atribuir perfil a um usuário.
+- R040: Convites devem ser individuais, temporários, vinculados ao e-mail OAuth e de uso único.
+- R041: Alterações de acesso e aceitação de convites devem gerar auditoria.
+- R042: Contas suspensas não podem usar procedimentos protegidos.
+- R043: A área de acesso deve funcionar em `/usuarios`, sem rota `/admin`.
+
 ## Requisitos preservados para as próximas fases
 
-- R017: Criar perfis personalizados e permissões individuais.
-- R018: Criar convites temporários e de uso único.
+- R017: Aplicar permissões finas em todos os módulos de negócio.
+- R018: Definir política institucional de expiração, retenção e revogação de convites.
 - R019: Implementar recuperação de senha e MFA quando o provedor for validado.
 - R020: Controlar sessões únicas por operador e terminal.
 - R021: Criar PDVs, caixas e terminais.
@@ -39,6 +51,8 @@
 - R032: Criar backups consistentes e testes de restauração.
 - R033: Criar instaladores Windows, macOS e Android quando os ambientes forem autorizados.
 - R034: Testar concorrência com seis tipos de aparelho.
+
+As regras originais de senha mínima de seis caracteres, máxima de doze, maiúscula, número e caractere especial permanecem pendentes. O fluxo atual usa OAuth institucional e não deve inventar login local.
 
 ## Regras de evidência
 
