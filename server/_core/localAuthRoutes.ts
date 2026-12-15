@@ -6,6 +6,7 @@ import { authenticateLocalUser, createSession, getSessionKeyFromToken, hashPassw
 import * as db from "../db";
 import { COOKIE_NAME } from "@shared/const";
 import { createAuthSession, getActiveAuthSession, listActiveAuthSessions, revokeAuthSession } from "../authSessions";
+import { writeAccessAudit } from "../users";
 
 function publicUser(user: NonNullable<Awaited<ReturnType<typeof db.getUserByEmail>>>) {
   const { passwordHash: _hash, passwordSalt: _salt, ...safe } = user;
@@ -41,11 +42,13 @@ export function registerLocalAuthRoutes(app: Express) {
     const email = typeof req.body?.email === "string" ? normalizeEmail(req.body.email) : "";
     const password = typeof req.body?.password === "string" ? req.body.password : "";
     if (!email || !validateLocalPassword(password)) {
+      await writeAccessAudit({ action: "login.failed", success: false, ipAddress: req.ip, userAgent: req.get("user-agent"), details: { reason: "invalid_input" } });
       res.status(400).json({ error: "E-mail ou senha inválidos" });
       return;
     }
     const user = await authenticateLocalUser(email, password);
     if (!user) {
+      await writeAccessAudit({ action: "login.failed", success: false, ipAddress: req.ip, userAgent: req.get("user-agent"), details: { reason: "invalid_credentials", email } });
       res.status(401).json({ error: "E-mail ou senha inválidos" });
       return;
     }
@@ -58,12 +61,14 @@ export function registerLocalAuthRoutes(app: Express) {
     }
     const remaining = activeSessions.filter(session => !revokeIds.includes(session.id));
     if (remaining.length) {
+      await writeAccessAudit({ userId: user.id, action: "login.conflict", success: false, ipAddress: req.ip, userAgent: req.get("user-agent"), details: { activeSessionCount: remaining.length } });
       res.status(409).json({ error: "SESSION_CONFLICT", sessions: remaining.map(session => ({ id: session.id, deviceLabel: session.deviceLabel || "Dispositivo", lastSeenAt: session.lastSeenAt, createdAt: session.createdAt })) });
       return;
     }
     const sessionKey = randomUUID().replaceAll("-", "");
     await createAuthSession({ sessionKey, userId: user.id, deviceId, deviceLabel, ipAddress: req.ip, userAgent: req.get("user-agent") });
     const token = await createSession(user, sessionKey);
+    await writeAccessAudit({ userId: user.id, action: "login.success", success: true, ipAddress: req.ip, userAgent: req.get("user-agent"), details: { deviceLabel } });
     res.cookie(COOKIE_NAME, token, { ...secureCookieOptions(req), maxAge: 8 * 60 * 60 * 1000 });
     res.json({ user: publicUser(user) });
   });

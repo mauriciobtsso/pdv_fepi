@@ -100,6 +100,7 @@ export async function claimPendingInvite(userId: number, email: string | null | 
   const pending = await db.select().from(operatorInvites).where(and(
     eq(operatorInvites.email, normalizedEmail),
     isNull(operatorInvites.usedAt),
+    isNull(operatorInvites.revokedAt),
     gt(operatorInvites.expiresAt, new Date()),
   )).orderBy(desc(operatorInvites.createdAt)).limit(1);
   const invite = pending[0];
@@ -228,5 +229,14 @@ export async function createOperatorInvite(input: { email: string; profileId: nu
 
 export async function listPendingInvites() {
   const db = await requireDb();
-  return db.select({ id: operatorInvites.id, email: operatorInvites.email, expiresAt: operatorInvites.expiresAt, createdAt: operatorInvites.createdAt, profileName: profiles.name }).from(operatorInvites).innerJoin(profiles, eq(operatorInvites.profileId, profiles.id)).where(and(isNull(operatorInvites.usedAt), gt(operatorInvites.expiresAt, new Date()))).orderBy(desc(operatorInvites.createdAt)).limit(20);
+  return db.select({ id: operatorInvites.id, email: operatorInvites.email, expiresAt: operatorInvites.expiresAt, createdAt: operatorInvites.createdAt, profileName: profiles.name }).from(operatorInvites).innerJoin(profiles, eq(operatorInvites.profileId, profiles.id)).where(and(isNull(operatorInvites.usedAt), isNull(operatorInvites.revokedAt), gt(operatorInvites.expiresAt, new Date()))).orderBy(desc(operatorInvites.createdAt)).limit(20);
+}
+
+export async function revokeOperatorInvite(inviteId: number, actorId: number) {
+  const db = await requireDb();
+  const result = await db.update(operatorInvites).set({ revokedAt: new Date() }).where(and(eq(operatorInvites.id, inviteId), isNull(operatorInvites.usedAt), isNull(operatorInvites.revokedAt)));
+  const affected = (result[0] as { affectedRows?: number } | undefined)?.affectedRows ?? 0;
+  if (affected !== 1) throw new TRPCError({ code: "NOT_FOUND", message: "Convite pendente não encontrado ou já encerrado." });
+  await writeAccessAudit({ userId: actorId, action: "invite.revoked", success: true, details: { inviteId } });
+  return { success: true } as const;
 }

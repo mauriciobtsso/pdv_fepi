@@ -99,6 +99,13 @@
       "when": 1797357200000,
       "tag": "0013_product_audit_action_text",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "5",
+      "when": 1797357300000,
+      "tag": "0014_operator_invite_revocation",
+      "breakpoints": true
     }
   ]
 }

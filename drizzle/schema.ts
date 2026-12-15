@@ -63,9 +63,10 @@ export const operatorInvites = mysqlTable("operator_invites", {
   tokenHash: varchar("tokenHash", { length: 64 }).notNull().unique(),
   profileId: int("profileId").notNull(),
   invitedBy: int("invitedBy").notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  usedAt: timestamp("usedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+    expiresAt: timestamp("expiresAt").notNull(),
+    usedAt: timestamp("usedAt"),
+    revokedAt: timestamp("revokedAt"),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("operator_invites_email_idx").on(table.email)]);
 
 export const accessAuditLog = mysqlTable("access_audit_log", {

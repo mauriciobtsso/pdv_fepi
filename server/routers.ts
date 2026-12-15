@@ -3,7 +3,7 @@ import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, permissionProcedure, permissionProcedureAny, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createProduct, deleteHomologationProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
-import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
+import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, revokeOperatorInvite, updateUserStatus } from "./users";
 import { closeCash, createTerminal, heartbeatCash, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { createSale, getSaleReceipt, listRecentSales } from "./sales";
 import { createSaleAdjustment } from "./adjustments";
@@ -126,6 +126,7 @@ export const appRouter = router({
     invites: permissionProcedureAny("users.read", "users.invites.manage", "users.manage").query(() => listPendingInvites()),
     createProfile: permissionProcedureAny("users.profiles.manage", "users.manage").input(z.object({ name: z.string().trim().min(2).max(120), code: z.string().trim().min(2).max(64), description: z.string().max(255).optional().nullable(), permissionCodes: z.array(z.string().max(100)).max(100) })).mutation(({ input, ctx }) => createProfile(input, ctx.user.id)),
     invite: permissionProcedureAny("users.invites.manage", "users.manage").input(z.object({ email: z.string().email().max(320), profileId: z.number().int().positive(), expiresInDays: z.number().int().min(1).max(30).default(7) })).mutation(({ input, ctx }) => createOperatorInvite(input, ctx.user.id)),
+    revokeInvite: permissionProcedureAny("users.invites.manage", "users.manage").input(z.object({ inviteId: z.number().int().positive() })).mutation(({ input, ctx }) => revokeOperatorInvite(input.inviteId, ctx.user.id)),
     setStatus: permissionProcedure("users.manage").input(z.object({ userId: z.number().int().positive(), status: z.enum(["active", "suspended"]) })).mutation(({ input, ctx }) => updateUserStatus(input.userId, input.status, ctx.user.id)),
     assignProfile: permissionProcedure("users.manage").input(z.object({ userId: z.number().int().positive(), profileId: z.number().int().positive() })).mutation(({ input, ctx }) => assignUserProfile(input.userId, input.profileId, ctx.user.id)),
   }),
