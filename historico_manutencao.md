@@ -1116,3 +1116,18 @@ A implementação ainda precisa ser publicada no ambiente Render para disponibil
 ### Próxima etapa
 
 Publicar a camada de relatórios operacionais e homologar a consulta pela interface com filtros de período, operador e terminal. Depois, retomar a etapa 4 ou evoluir exportação, paginação e relatórios financeiros detalhados conforme prioridade operacional.
+
+
+## 2026-12-15 — Homologação da tela de relatórios operacionais no Render
+
+O commit `74245e3` foi publicado automaticamente no serviço Render `fepi-erp-pdv`, com deploy identificado como `dep-dcgqdeon74is739s7egg` e status `live`. O serviço está disponível em `https://pdv-fepi.onrender.com`.
+
+A homologação foi realizada pela interface autenticada do ambiente publicado. A consulta inicial sem filtros carregou corretamente a tela `/relatorios` e exibiu os painéis de vendas, pagamentos, parcelamentos, fechamentos, ajustes, reversões de estoque e auditoria do PDV.
+
+Também foram aplicados simultaneamente os filtros de período de `15/12/2026` a `15/12/2026`, operador ID `1` e terminal ID `1`. O resultado exibido pela tela coincidiu com a consulta direta ao TiDB: 2 vendas totalizando `R$ 746,00`, pagamentos em crédito e dinheiro de `R$ 373,00` cada, parcelamento em 3 vezes, 1 fechamento com esperado de `R$ 100,00`, contado de `R$ 98,75` e diferença de `-R$ 1,25`, 8 ajustes e 23 eventos de auditoria do PDV.
+
+O login exigiu o encerramento controlado da sessão anterior de homologação identificada como `Higienização PDV`; nenhuma sessão de caixa foi aberta ou alterada durante o teste. A consulta foi somente leitura e não modificou vendas, estoque, ajustes ou relatórios.
+
+### Estado da etapa
+
+A publicação e homologação da tela operacional foram concluídas com sucesso. A próxima prioridade automática será evoluir a tela com exportação e paginação dos relatórios, mantendo a etapa 4 temporariamente postergada.
