@@ -1171,3 +1171,24 @@ A etapa 4 foi encerrada formalmente após a revisão da homologação persistent
 A homologação persistente anteriormente registrada confirmou os fluxos no Render e reconciliou os estoques de teste sem excluir produtos. A publicação posterior confirmou que a correção de autorização de fechamento chegou ao serviço ativo. A execução final local apresentou `pnpm check` aprovado, 8 arquivos de teste aprovados, 35 testes aprovados, `pnpm build` aprovado e `git diff --check` aprovado. Permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
 
 A etapa 4 está concluída. Integrações reais de adquirente, PIX, emissão fiscal e liquidação financeira externa continuam fora do escopo desta homologação, pois os meios de pagamento foram testados como registros operacionais internos. A próxima frente do projeto pode seguir para relatórios financeiros detalhados, mantendo a etapa 5 como camada operacional ativa.
+
+## 2026-12-15 — Primeira entrega de relatórios financeiros detalhados
+
+A etapa seguinte foi iniciada sobre a camada de relatórios operacionais já homologada, sem criar migration ou alterar dados persistentes. A procedure `reports.operational` passou a retornar um bloco financeiro consolidado com vendas brutas, ajustes financeiros, vendas líquidas, pagamentos brutos, reversões financeiras e recebíveis líquidos.
+
+Também foram adicionados recebíveis detalhados por meio de pagamento, com quantidade de transações, valor bruto, valor revertido e valor líquido; reversões agrupadas por status (`pending_provider`, `completed` e `failed`); e detalhamento dos fechamentos por meio, incluindo esperado, contado e diferença. Os filtros de período, operador e terminal foram preservados, inclusive para as reversões financeiras.
+
+A tela `/relatorios` agora exibe resumo financeiro, recebíveis por meio e reversões por status. A exportação CSV existente foi ampliada com as métricas financeiras e a paginação local continua aplicada às tabelas.
+
+### Validações e publicação
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece somente o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- Commit publicado: `3345036 feat: detalha relatorios financeiros`.
+- Deploy Render `dep-dcgqprmk1f9s738espfg`: confirmado como `live`.
+- Nenhuma migration foi criada ou aplicada.
+- Nenhuma venda, sessão de caixa, estoque ou registro financeiro foi alterado durante a implementação.
+
+A próxima ação desta etapa é a homologação visual autenticada no Render, conferindo os novos cartões, recebíveis por meio, reversões por status e exportação CSV com filtros. A sessão anterior de homologação foi encerrada controladamente; portanto, a validação visual autenticada depende de uma nova sessão autorizada.
