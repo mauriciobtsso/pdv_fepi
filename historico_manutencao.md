@@ -1315,3 +1315,15 @@ Os estados de consolidação e erro foram reforçados com feedback visual e sem�
 Nenhuma procedure, filtro, cálculo financeiro, paginação, exportação, migration ou dado persistente foi alterado. A implementação foi exclusivamente visual e semântica.
 
 Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar relatórios e tabelas responsivas como revisados. A publicação no Render será acompanhada após o commit.
+
+## 2026-12-15 — Quinto lote de telas do redesign: auditoria, usuários, perfis e instituição
+
+Foi concluída a modernização visual das telas administrativas de auditoria do catálogo/estoque, usuários e perfis e dados institucionais. A auditoria recebeu filtros com alvos maiores, estados de carregamento e erro semânticos, paginação acessível, região de tabela nomeada e focável e leitura mais clara dos estados anterior e posterior em JSON. Os dados de auditoria, ações e contratos do relatório permaneceram inalterados.
+
+A gestão de usuários recebeu busca e filtro responsivos, tabela com rolagem nomeada, carregamento mais claro, paginação com alvos maiores, ações de status e atribuição de perfil com nomes acessíveis e cartões de perfis e convites alinhados ao sistema visual. Os diálogos de criação de perfil e convite receberam maior área útil, controles de toque e preservação das permissões finas, expiração e revogação já homologadas.
+
+A tela institucional recebeu largura responsiva, superfícies consistentes, formulário ocupado durante leitura/salvamento, botões de consulta de CEP/CNPJ com alvos e nomes acessíveis, alerta de erro semântico e ações de salvar, restaurar e excluir com melhor hierarquia. O cadastro, máscaras, consultas auxiliares e regras de persistência foram preservados.
+
+Durante a implementação, o `pnpm check` encontrou um agrupamento JSX incompleto no estado de carregamento da tabela de usuários, causado pela inclusão do indicador de carregamento e do skeleton como irmãos no ternário. O agrupamento foi corrigido sem alteração funcional e o check voltou a passar. Nenhuma migration, dado persistente, permissão ou contrato tRPC foi alterado neste lote.
+
+Validações finais: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar auditoria, usuários, perfis e instituição como revisados. A publicação no Render será acompanhada após o commit.
