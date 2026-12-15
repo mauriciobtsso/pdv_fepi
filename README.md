@@ -36,6 +36,14 @@ pnpm db:push
 
 Não copie um arquivo de banco ativo. O banco transacional deve permanecer no servidor.
 
+## Deploy no Render
+
+O repositório inclui `render.yaml` para criar um Web Service Docker a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e executa `pnpm db:migrate` no pre-deploy antes de iniciar a aplicação. O serviço está configurado inicialmente para a região Virginia e plano Starter; revise essas escolhas no Render antes de criar o serviço.
+
+No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o Blueprint. Preencha manualmente todas as variáveis marcadas com `sync: false`, especialmente `DATABASE_URL`, `MANUS_JWT_SECRET`, `MANUS_PROJECT_ID` e `MANUS_OAUTH_API_URL`. Não coloque esses valores no Git nem no `render.yaml`.
+
+O pre-deploy do Render é indicado para migrações, mas está disponível para Web Services pagos. Não use `pnpm db:push` em produção: as migrações versionadas devem ser aplicadas pelo `pnpm db:migrate`. Antes do primeiro deploy, valide a origem do banco, faça backup e confirme as URLs de OAuth e os domínios autorizados.
+
 ## Segurança
 
 Não use `/admin`. Não coloque credenciais no código. Não publique dados institucionais em repositórios públicos. Use os procedimentos protegidos do tRPC. Não declare integração como concluída sem evidência. Não use vendas reais em testes sem autorização.
