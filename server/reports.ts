@@ -76,6 +76,7 @@ export async function listProductAudit(input: { page: number; pageSize: number; 
 }
 
 type OperationalFilter = { from?: Date; to?: Date; operatorId?: number; terminalId?: number };
+export type OperationalDetailInput = OperationalFilter & { section: "sales" | "adjustments" | "reversals" | "audit"; page: number; pageSize: number };
 function dateFilters(column: any, input: OperationalFilter) {
   const filters = [];
   if (input.from) filters.push(gte(column, input.from));
@@ -131,4 +132,56 @@ export async function getOperationalReports(input: OperationalFilter) {
   const financial = { grossSalesTotal: rounded(saleTotal), adjustmentTotal: rounded(adjustmentTotal), netSalesTotal: rounded(saleTotal - adjustmentTotal), paymentGrossTotal: rounded(sumMoney(paymentRows.map(row => row.amount))), paymentReversedTotal: rounded(sumMoney(reversalRows.map(row => row.amount))), paymentNetTotal: rounded(sumMoney(paymentRows.map(row => row.amount)) - sumMoney(reversalRows.map(row => row.amount))), byMethod: financialByMethod, reversalsByStatus, closuresByMethod, byDay: financialByDay };
   const inventoryReversals = inventoryRows.filter(row => { const before = parseJson(row.beforeData); const after = parseJson(row.afterData); return before?.stockTotal !== after?.stockTotal || before?.stockReserved !== after?.stockReserved || before?.stockConsigned !== after?.stockConsigned; }).map(row => ({ ...row, beforeData: undefined, afterData: undefined }));
   return { filters: input, summary: { salesCount: saleRows.length, salesTotal: rounded(saleTotal), netSalesTotal: financial.netSalesTotal, paymentTotal: financial.paymentGrossTotal, closureCount: closureRows.length, differenceTotal: rounded(sumMoney(closureRows.map(row => row.differenceTotal))), adjustmentCount: adjustmentRows.length, reversalCount: reversalRows.length, inventoryReversalCount: inventoryReversals.length, auditCount: auditRows.length }, financial, sales: saleRows, salesByOperator, salesByTerminal, closures: closureRows, paymentsByMethod, installments: installmentSummary, adjustments: adjustmentRows, adjustmentsByOperation, reversals: reversalRows, inventoryReversals, audit: auditRows };
+}
+
+export async function getOperationalReportDetails(input: OperationalDetailInput) {
+  const db = await requireDb();
+  const page = Math.max(1, input.page);
+  const pageSize = Math.min(50, Math.max(1, input.pageSize));
+  const offset = (page - 1) * pageSize;
+  const salesFilters = [...dateFilters(sales.createdAt, input)];
+  if (input.operatorId) salesFilters.push(eq(sales.operatorId, input.operatorId));
+  if (input.terminalId) salesFilters.push(eq(sales.terminalId, input.terminalId));
+  const saleWhere = salesFilters.length ? and(...salesFilters) : undefined;
+
+  if (input.section === "sales") {
+    const [items, count] = await Promise.all([
+      db.select({ id: sales.id, receiptNumber: sales.receiptNumber, total: sales.total, status: sales.status, createdAt: sales.createdAt, operatorId: sales.operatorId, operatorName: users.name, terminalId: sales.terminalId, terminalCode: posTerminals.code }).from(sales).leftJoin(users, eq(users.id, sales.operatorId)).leftJoin(posTerminals, eq(posTerminals.id, sales.terminalId)).where(saleWhere).orderBy(desc(sales.createdAt), desc(sales.id)).limit(pageSize).offset(offset),
+      db.select({ total: sql<number>`count(*)` }).from(sales).where(saleWhere),
+    ]);
+    return { section: input.section, items, total: Number(count[0]?.total ?? 0), page, pageSize, totalPages: Math.max(1, Math.ceil(Number(count[0]?.total ?? 0) / pageSize)) };
+  }
+
+  if (input.section === "adjustments") {
+    const filters = [...dateFilters(saleAdjustments.createdAt, input)];
+    if (input.operatorId) filters.push(eq(saleAdjustments.operatorId, input.operatorId));
+    if (input.terminalId) filters.push(eq(sales.terminalId, input.terminalId));
+    const where = filters.length ? and(...filters) : undefined;
+    const [items, count] = await Promise.all([
+      db.select({ id: saleAdjustments.id, saleId: saleAdjustments.saleId, operation: saleAdjustments.operation, amount: saleAdjustments.amount, reason: saleAdjustments.reason, createdAt: saleAdjustments.createdAt, operatorId: saleAdjustments.operatorId, operatorName: users.name }).from(saleAdjustments).innerJoin(sales, eq(sales.id, saleAdjustments.saleId)).leftJoin(users, eq(users.id, saleAdjustments.operatorId)).where(where).orderBy(desc(saleAdjustments.createdAt), desc(saleAdjustments.id)).limit(pageSize).offset(offset),
+      db.select({ total: sql<number>`count(*)` }).from(saleAdjustments).innerJoin(sales, eq(sales.id, saleAdjustments.saleId)).where(where),
+    ]);
+    return { section: input.section, items, total: Number(count[0]?.total ?? 0), page, pageSize, totalPages: Math.max(1, Math.ceil(Number(count[0]?.total ?? 0) / pageSize)) };
+  }
+
+  if (input.section === "reversals") {
+    const filters = [...dateFilters(paymentReversals.createdAt, input)];
+    if (input.operatorId) filters.push(eq(sales.operatorId, input.operatorId));
+    if (input.terminalId) filters.push(eq(sales.terminalId, input.terminalId));
+    const where = filters.length ? and(...filters) : undefined;
+    const [items, count] = await Promise.all([
+      db.select({ id: paymentReversals.id, paymentId: paymentReversals.paymentId, method: salePayments.method, amount: paymentReversals.amount, status: paymentReversals.status, reason: paymentReversals.reason, createdAt: paymentReversals.createdAt, saleId: sales.id, operatorId: sales.operatorId }).from(paymentReversals).innerJoin(salePayments, eq(salePayments.id, paymentReversals.paymentId)).innerJoin(sales, eq(sales.id, salePayments.saleId)).where(where).orderBy(desc(paymentReversals.createdAt), desc(paymentReversals.id)).limit(pageSize).offset(offset),
+      db.select({ total: sql<number>`count(*)` }).from(paymentReversals).innerJoin(salePayments, eq(salePayments.id, paymentReversals.paymentId)).innerJoin(sales, eq(sales.id, salePayments.saleId)).where(where),
+    ]);
+    return { section: input.section, items, total: Number(count[0]?.total ?? 0), page, pageSize, totalPages: Math.max(1, Math.ceil(Number(count[0]?.total ?? 0) / pageSize)) };
+  }
+
+  const filters = [...dateFilters(accessAuditLog.createdAt, input), like(accessAuditLog.action, "pos.%")];
+  if (input.operatorId) filters.push(eq(accessAuditLog.userId, input.operatorId));
+  const where = and(...filters);
+  const [items, count] = await Promise.all([
+    db.select({ id: accessAuditLog.id, action: accessAuditLog.action, success: accessAuditLog.success, details: accessAuditLog.details, userId: accessAuditLog.userId, userName: users.name, createdAt: accessAuditLog.createdAt }).from(accessAuditLog).leftJoin(users, eq(users.id, accessAuditLog.userId)).where(where).orderBy(desc(accessAuditLog.createdAt), desc(accessAuditLog.id)).limit(pageSize).offset(offset),
+    db.select({ total: sql<number>`count(*)` }).from(accessAuditLog).where(where),
+  ]);
+  return { section: input.section, items, total: Number(count[0]?.total ?? 0), page, pageSize, totalPages: Math.max(1, Math.ceil(Number(count[0]?.total ?? 0) / pageSize)) };
 }
