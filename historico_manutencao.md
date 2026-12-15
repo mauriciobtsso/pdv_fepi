@@ -90,3 +90,13 @@ Preparar o projeto para utilização de ferramentas gratuitas e totalmente compa
 ### Próximo passo prioritário
 
 Validar uma instância MySQL-compatible gratuita em ambiente de homologação, aplicar as migrations a partir de ambiente seguro e somente depois configurar o domínio OAuth do Render.
+
+
+## 2026-12-15 — Remoção do OAuth Manus e autenticação local
+
+- Removi as dependências e rotas OAuth/Manus do runtime, inclusive SDK, configuração pública, debug collector, storage proxy, módulos externos não utilizados e `axios`.
+- Implementei login local com hash scrypt, sessão JWT HS256 em cookie HttpOnly, logout, bloqueio de contas suspensas e bootstrap idempotente do primeiro administrador por variáveis explícitas.
+- Atualizei o Blueprint Render, `.env.example`, README, perfil gratuito e requisitos.
+- Não implementei recuperação de senha, SMS ou MFA sem provedor e política institucional validados.
+- Validações: `pnpm check`, `pnpm test` (3 arquivos, 16 testes), `pnpm build` e `git diff --check` passaram.
+- Risco pendente: aplicar a migration `drizzle/0008_local_auth.sql` no TiDB de homologação/produção em operação controlada; nenhuma conexão real foi executada nesta sessão.

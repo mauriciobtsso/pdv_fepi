@@ -49,7 +49,7 @@ export const appRouter = router({
       try {
         access = await getUserAccessSummary(opts.ctx.user.id);
       } catch {
-        // A sessão OAuth continua válida durante a migração ou em testes sem o banco de acesso.
+        // A sessão local continua válida mesmo quando o catálogo de acesso ainda não foi inicializado.
       }
       return { ...opts.ctx.user, access };
     }),

@@ -2,7 +2,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import mysql from "mysql2/promise";
 import { InsertUser, users } from "../drizzle/schema";
-import { ENV } from './_core/env';
 
 // The managed database closes a connection after about 340 seconds without
 // traffic, and TCP keep-alive does not prevent it. Keep this pool when changing
@@ -127,9 +126,6 @@ function buildUserWrite(user: InsertUser): {
   if (user.role !== undefined) {
     values.role = user.role;
     updateSet.role = user.role;
-  } else if (user.openId === ENV.ownerOpenId) {
-    values.role = 'admin';
-    updateSet.role = 'admin';
   }
 
   if (!values.lastSignedIn) {
@@ -160,8 +156,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
   }
 }
 
-// First-time JWT/Preview sync: insert only when absent so a concurrent OAuth or
-// first sync on another instance is never overwritten.
+// Create only when absent so concurrent requests cannot overwrite an existing user.
 export async function createUserIfAbsent(
   user: InsertUser,
 ): Promise<{ inserted: boolean }> {
@@ -192,6 +187,53 @@ export async function getUserByOpenId(openId: string) {
   const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
 
   return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByEmail(email: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function setUserPassword(
+  userId: number,
+  passwordHash: string,
+  passwordSalt: string,
+) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  await db.update(users).set({ passwordHash, passwordSalt, loginMethod: "local" }).where(eq(users.id, userId));
+}
+
+export async function createLocalAdmin(input: {
+  openId: string;
+  email: string;
+  name: string;
+  passwordHash: string;
+  passwordSalt: string;
+}) {
+  const db = await getDb();
+  if (!db) throw new Error("Database is not available");
+  const [created] = await db.insert(users).values({
+    openId: input.openId,
+    email: input.email,
+    name: input.name,
+    loginMethod: "local",
+    passwordHash: input.passwordHash,
+    passwordSalt: input.passwordSalt,
+    role: "admin",
+    status: "active",
+    lastSignedIn: new Date(),
+  }).$returningId();
+  return created?.id;
 }
 
 // Conditional role update: called only when teamRole changes or 401 clears it,

@@ -21,12 +21,12 @@
 
 ## Requisitos de acesso implementados nesta fase
 
-- R035: O sistema deve usar usuários individuais identificados pelo OAuth institucional.
+- R035: O sistema deve usar usuários individuais identificados por e-mail e conta local.
 - R036: O sistema deve permitir perfis padrão e perfis personalizados.
 - R037: O sistema deve relacionar perfis a permissões de funcionalidades.
 - R038: O administrador deve listar usuários com busca, filtro de status e paginação.
 - R039: O administrador deve ativar, suspender e atribuir perfil a um usuário.
-- R040: Convites devem ser individuais, temporários, vinculados ao e-mail OAuth e de uso único.
+- R040: Convites devem ser individuais, temporários, vinculados ao e-mail local e de uso único.
 - R041: Alterações de acesso e aceitação de convites devem gerar auditoria.
 - R042: Contas suspensas não podem usar procedimentos protegidos.
 - R043: A área de acesso deve funcionar em `/usuarios`, sem rota `/admin`.
@@ -77,7 +77,7 @@
 - R033: Criar instaladores Windows, macOS e Android quando os ambientes forem autorizados.
 - R034: Testar concorrência com seis tipos de aparelho.
 
-As regras originais de senha mínima de seis caracteres, máxima de doze, maiúscula, número e caractere especial permanecem pendentes. O fluxo atual usa OAuth institucional e não deve inventar login local.
+A autenticação local exige senha mínima de 12 caracteres. Recuperação de senha e MFA permanecem pendentes até haver provedor e política institucional validados.
 
 ## Regras de evidência
 

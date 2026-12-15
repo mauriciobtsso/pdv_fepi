@@ -5,7 +5,8 @@ import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import CatalogPage from "./pages/CatalogPage";
-import Home from "./pages/Home";
+import Home from "@/pages/Home";
+import LoginPage from "@/pages/LoginPage";
 import PosPage from "./pages/PosPage";
 import UsersPage from "./pages/UsersPage";
 
@@ -13,6 +14,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/catalogo" component={CatalogPage} />
       <Route path="/pdv" component={PosPage} />
       <Route path="/usuarios" component={UsersPage} />

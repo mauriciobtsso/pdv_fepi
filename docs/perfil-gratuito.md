@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Este perfil prepara o FEPI ERP + PDV para hospedar o serviço web sem cobrança no Render, mantendo o código e o banco na família MySQL. Ele não inventa credenciais e não substitui o OAuth institucional por um provedor não autorizado.
+Este perfil prepara o FEPI ERP + PDV para hospedar o serviço web sem cobrança no Render, mantendo o código e o banco na família MySQL. O login local não depende de credenciais de plataforma externa.
 
 ## Componentes
 
@@ -11,7 +11,7 @@ Este perfil prepara o FEPI ERP + PDV para hospedar o serviço web sem cobrança 
 | Serviço web | Render Web Service Free | Compatível com o Dockerfile atual e `/api/health`. Pode suspender por inatividade, não oferece shell, jobs one-off, disco persistente ou IP de saída dedicado. |
 | Banco | MySQL/MariaDB externo ou TiDB Cloud Starter MySQL-compatible | Requer URL externa, TLS, usuário próprio, acesso a partir do Render e compatibilidade com as migrations. A cota gratuita e a retenção devem ser confirmadas no provedor antes do uso institucional. |
 | ORM/driver | Drizzle ORM + `mysql2` | Mantidos sem alteração. PostgreSQL/Neon não pode ser usado diretamente. |
-| Login | OAuth institucional Manus | Continua sendo o login atual. Requer configuração autorizada de projeto, segredo, endpoint OAuth e callback. Não é substituído automaticamente por login local. |
+| Login | E-mail e senha locais | Usa `SESSION_SECRET`, cookie HttpOnly e bootstrap idempotente do primeiro administrador. |
 
 ## Variáveis de ambiente
 
@@ -20,18 +20,17 @@ Use [`.env.example`](../.env.example) apenas como modelo. Os valores reais devem
 ### Obrigatórias para a aplicação principal
 
 - `DATABASE_URL`: URL MySQL/MariaDB ou MySQL-compatible.
-- `MANUS_PROJECT_ID`.
-- `MANUS_JWT_SECRET`.
-- `MANUS_OAUTH_API_URL`.
+- `SESSION_SECRET`.
+- `LOCAL_BOOTSTRAP_ADMIN_EMAIL`.
+- `LOCAL_BOOTSTRAP_ADMIN_PASSWORD`.
 
-### Necessárias para módulos dependentes da API Manus
+### Opcional
 
-- `MANUS_API_URL`.
-- `MANUS_API_KEY`.
+- `VITE_GOOGLE_MAPS_API_KEY`.
 
-Essas últimas são usadas por capacidades como armazenamento, geração de imagem, LLM, mapas, notificações e heartbeat externo, conforme o módulo acionado. Não devem ser substituídas por valores fictícios.
+Essa chave só é necessária se o módulo de mapa for habilitado com um projeto Google autorizado. O restante do ERP/PDV não depende de APIs externas de plataforma.
 
-`OWNER_OPEN_ID` permanece opcional. Se vazio, nenhum usuário é promovido automaticamente por essa regra; a gestão deve ocorrer pela tela normal de usuários e pelos perfis autorizados.
+A promoção inicial ocorre apenas pelo bootstrap local explícito; não existe promoção automática por identificador legado.
 
 ## Checklist do banco gratuito
 
@@ -56,20 +55,8 @@ DATABASE_URL='URL_REAL_DO_MYSQL' pnpm db:migrate
 
 Não use `pnpm db:push` em produção. Não cole a URL real em chat, GitHub, documentação ou arquivo versionado.
 
-## OAuth e callback
+## Login local
 
-Depois que o Render gerar o domínio do serviço, registre no OAuth institucional:
+O login usa e-mail e senha locais, com sessão assinada por `SESSION_SECRET` e cookie HttpOnly. O primeiro administrador é criado de forma idempotente somente quando `LOCAL_BOOTSTRAP_ADMIN_EMAIL` e `LOCAL_BOOTSTRAP_ADMIN_PASSWORD` estão definidos. A senha deve ter pelo menos 12 caracteres.
 
-```text
-https://SEU_SUBDOMINIO.onrender.com/api/oauth/callback
-```
-
-O domínio precisa ser autorizado pelo responsável pelo projeto OAuth. Sem isso, a aplicação pode estar saudável em `/api/health`, mas o login não funcionará.
-
-## O que não foi alterado
-
-- O banco não foi migrado para PostgreSQL.
-- Nenhum provedor pago foi criado.
-- Nenhuma credencial foi inventada.
-- Nenhuma integração financeira externa foi simulada.
-- Nenhum login local, recuperação de senha ou MFA foi ativado sem provedor e política validados.
+Não há recuperação por e-mail/SMS nem MFA nesta fase, pois esses recursos exigem provedor e política institucional validados.

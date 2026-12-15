@@ -4,9 +4,9 @@ Sistema institucional para a Livraria Ramiro Gama da Federação Espírita Piaui
 
 ## Estado atual
 
-A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, parcelamento de crédito, idempotência, comprovantes e registro seguro de reversões financeiras, banco MySQL com Drizzle ORM e API tRPC protegida.
+A primeira versão funcional contém painel responsivo, autenticação local por e-mail e senha, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, parcelamento de crédito, idempotência, comprovantes e registro seguro de reversões financeiras, banco MySQL com Drizzle ORM e API tRPC protegida.
 
-Ainda não há integração financeira externa, MarketUP, Google Drive, login por senha, recuperação de conta, MFA ou instaladores nativos. Vendas e caixas já exigem sessão única do operador/terminal e heartbeat recente.
+Ainda não há integração financeira externa, MarketUP, Google Drive, recuperação de conta ou MFA ou instaladores nativos. Vendas e caixas já exigem sessão única do operador/terminal e heartbeat recente.
 
 ## Arquivos de referência
 
@@ -48,7 +48,7 @@ Não use `pnpm db:push` em produção. Não copie um arquivo de banco ativo; o b
 
 O repositório inclui `render.yaml` para criar um Web Service Docker gratuito a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e está configurado para a região Virginia e plano Free. O serviço gratuito pode dormir após períodos sem tráfego e não é indicado isoladamente para produção crítica.
 
-No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o Blueprint. Preencha manualmente todas as variáveis marcadas com `sync: false`, especialmente `DATABASE_URL`, `MANUS_JWT_SECRET`, `MANUS_PROJECT_ID` e `MANUS_OAUTH_API_URL`. Não coloque esses valores no Git nem no `render.yaml`.
+No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o Blueprint. Preencha `DATABASE_URL`, `LOCAL_BOOTSTRAP_ADMIN_EMAIL` e `LOCAL_BOOTSTRAP_ADMIN_PASSWORD` no painel. O `SESSION_SECRET` é gerado pelo Blueprint. Remova ou rotacione a senha de bootstrap após a primeira criação. Não coloque segredos no Git.
 
 O plano Free não oferece pre-deploy, shell ou jobs one-off. Por isso, execute as migrations manualmente a partir de um ambiente seguro que tenha acesso ao banco. O Render Free hospeda apenas o serviço web; o banco deve permanecer em um provedor MySQL/MariaDB ou MySQL-compatible acessível, e sua gratuidade precisa ser confirmada separadamente. Consulte `docs/perfil-gratuito.md` para o checklist completo.
 
@@ -58,4 +58,4 @@ Não use `/admin`. Não coloque credenciais no código. Não publique dados inst
 
 ## Próxima etapa sugerida
 
-Confirmar o provedor MySQL-compatible gratuito, executar a validação das migrations em uma base de teste e obter as configurações OAuth institucionais para o domínio do Render. Depois entram relatórios e integrações verificadas.
+Confirmar o provedor MySQL-compatible gratuito e executar a validação das migrations em uma base de teste. O login inicial é local; recuperação de senha e MFA permanecem fora do escopo até validação institucional. Depois entram relatórios e integrações verificadas.

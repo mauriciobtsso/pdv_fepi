@@ -16,15 +16,11 @@ services:
         value: "10000"
       - key: DATABASE_URL
         sync: false
-      - key: MANUS_PROJECT_ID
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: LOCAL_BOOTSTRAP_ADMIN_EMAIL
         sync: false
-      - key: MANUS_JWT_SECRET
+      - key: LOCAL_BOOTSTRAP_ADMIN_PASSWORD
         sync: false
-      - key: MANUS_OAUTH_API_URL
-        sync: false
-      - key: OWNER_OPEN_ID
-        sync: false
-      - key: MANUS_API_URL
-        sync: false
-      - key: MANUS_API_KEY
+      - key: LOCAL_BOOTSTRAP_ADMIN_NAME
         sync: false
