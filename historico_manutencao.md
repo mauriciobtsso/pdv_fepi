@@ -350,3 +350,11 @@ O repositório local está limpo na branch `main`, alinhado com `origin/main` e 
 Foi criado `docs/implantacao-0010-render.md` com o procedimento seguro: confirmar backup, usar ambiente seguro, executar `pnpm db:migrate` somente após confirmação, verificar `auth_sessions` e `__drizzle_migrations`, confirmar Render Free e branch `main`, aguardar auto-deploy e testar login, logout, conflito, heartbeat e múltiplas abas. Nenhuma credencial ou URL de banco foi registrada.
 
 O próximo passo operacional é obter confirmação explícita para aplicar as migrations pendentes no TiDB real. A aplicação deve ocorrer antes da liberação operacional do novo código, pois o backend passou a exigir `sid` e sessão persistida.
+
+## 2026-12-15 — Aplicação autorizada da migration 0010 no TiDB real
+
+Após confirmação explícita, foi executado `pnpm db:migrate` no ambiente seguro usando o journal versionado do Drizzle. Não foi usado `pnpm db:push`, não houve reset e nenhum comando destrutivo foi executado.
+
+A verificação somente leitura confirmou que `auth_sessions` existe no TiDB com as 12 colunas esperadas: `id`, `sessionKey`, `userId`, `deviceId`, `deviceLabel`, `ipAddress`, `userAgent`, `createdAt`, `lastSeenAt`, `expiresAt`, `revokedAt` e `revokedReason`. A tabela `__drizzle_migrations` registrou uma nova entrada correspondente à migration 0010. A tabela institucional `institution_settings` também foi encontrada.
+
+O endpoint público `/api/health` do Render continuou respondendo HTTP 200 após a operação. O código permanece limpo na branch `main`, no commit `f16685a`, sincronizado com `origin/main` e `github/main`. A próxima validação é funcional: confirmar que o serviço Render está executando esse commit, testar login, logout, conflito, heartbeat e sincronização entre abas sem registrar credenciais.

@@ -2,11 +2,11 @@
 
 ## Status verificado em 15/12/2026
 
-Foi feita uma consulta somente leitura ao banco TiDB configurado no ambiente seguro. O banco respondeu normalmente e a tabela `__drizzle_migrations` existe. A tabela `auth_sessions` ainda não existe e o hash da migration local `0010_auth_sessions.sql` não foi encontrado no controle do Drizzle. Portanto, a migration 0010 está pendente.
+Foi feita uma consulta somente leitura ao banco TiDB configurado no ambiente seguro. O banco respondeu normalmente e a tabela `__drizzle_migrations` existe. A migration 0010 foi aplicada posteriormente com `pnpm db:migrate` após confirmação explícita e a tabela `auth_sessions` foi verificada com as 12 colunas esperadas.
 
 A branch `main` está limpa no commit `a128fb7`, que contém o código da nova autenticação, a migration e os testes. O endpoint público `/api/health` respondeu HTTP 200. Esse health check confirma disponibilidade do serviço, mas não confirma aplicação de migrations nem login.
 
-Nenhuma migration foi executada durante esta verificação.
+Não foram executados comandos destrutivos nem `pnpm db:push`. A aplicação ocorreu somente pelo journal versionado do Drizzle.
 
 ## Pré-condições
 
