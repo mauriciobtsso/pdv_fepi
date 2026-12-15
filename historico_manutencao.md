@@ -340,3 +340,13 @@ Implementadas as lacunas de autenticação identificadas na homologação: sess�
 ### Próximo passo prioritário
 
 Revisar o SQL da migration em ambiente seguro, obter confirmação operacional e aplicar somente `0010_auth_sessions.sql` no TiDB real. Depois fazer deploy coordenado no Render, validar login, conflito, encerramento anterior, logout, múltiplas abas, expiração e viewport móvel, sem registrar credenciais.
+
+## 2026-12-15 — Verificação da migration 0010 no TiDB e procedimento de deploy
+
+Foi realizada uma consulta somente leitura ao TiDB configurado no ambiente seguro, sem executar DDL, migration ou alteração de dados. A conexão respondeu normalmente. A tabela `__drizzle_migrations` existe, mas `auth_sessions` ainda não existe e o hash da migration local `0010_auth_sessions.sql` não foi encontrado no controle do Drizzle. Conclusão: a migration 0010 continua pendente de aplicação.
+
+O repositório local está limpo na branch `main`, alinhado com `origin/main` e `github/main`, no commit `a128fb7`. O endpoint público `/api/health` respondeu HTTP 200. Esse resultado confirma disponibilidade do serviço, mas não comprova que a migration tenha sido aplicada nem que o novo login esteja operacional.
+
+Foi criado `docs/implantacao-0010-render.md` com o procedimento seguro: confirmar backup, usar ambiente seguro, executar `pnpm db:migrate` somente após confirmação, verificar `auth_sessions` e `__drizzle_migrations`, confirmar Render Free e branch `main`, aguardar auto-deploy e testar login, logout, conflito, heartbeat e múltiplas abas. Nenhuma credencial ou URL de banco foi registrada.
+
+O próximo passo operacional é obter confirmação explícita para aplicar as migrations pendentes no TiDB real. A aplicação deve ocorrer antes da liberação operacional do novo código, pois o backend passou a exigir `sid` e sessão persistida.

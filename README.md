@@ -62,6 +62,8 @@ No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o
 
 O plano Free não oferece pre-deploy, shell ou jobs one-off. Por isso, execute as migrations manualmente a partir de um ambiente seguro que tenha acesso ao banco. O Render Free hospeda apenas o serviço web; o banco deve permanecer em um provedor MySQL/MariaDB ou MySQL-compatible acessível, e sua gratuidade precisa ser confirmada separadamente. Consulte `docs/perfil-gratuito.md` para o checklist completo.
 
+O status da migration 0010 e o procedimento coordenado de aplicação no TiDB e deploy no Render estão em `docs/implantacao-0010-render.md`.
+
 ## Segurança
 
 Não use `/admin`. Não coloque credenciais no código. Não publique dados institucionais em repositórios públicos. Use os procedimentos protegidos do tRPC. Não declare integração como concluída sem evidência. Não use vendas reais em testes sem autorização.
