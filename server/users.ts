@@ -17,8 +17,15 @@ export const DEFAULT_PERMISSIONS = [
   { code: "catalog.write", label: "Cadastrar e editar produtos", module: "Catálogo" },
   { code: "stock.read", label: "Consultar estoque", module: "Estoque" },
   { code: "stock.write", label: "Movimentar estoque", module: "Estoque" },
+  { code: "users.read", label: "Consultar usuários e perfis", module: "Acesso" },
+  { code: "users.profiles.manage", label: "Criar e atribuir perfis", module: "Acesso" },
+  { code: "users.invites.manage", label: "Gerenciar convites", module: "Acesso" },
   { code: "pos.open", label: "Abrir e fechar caixa", module: "PDV" },
+  { code: "pos.terminals.read", label: "Consultar terminais", module: "PDV" },
+  { code: "pos.cash.open", label: "Abrir caixa", module: "PDV" },
+  { code: "pos.cash.close", label: "Fechar caixa", module: "PDV" },
   { code: "pos.sell", label: "Registrar vendas", module: "PDV" },
+  { code: "pos.adjust", label: "Cancelar, estornar, devolver e trocar vendas", module: "PDV" },
   { code: "pos.manage", label: "Gerenciar terminais", module: "PDV" },
   { code: "reports.read", label: "Consultar relatórios", module: "Relatórios" },
   { code: "users.manage", label: "Gerenciar usuários e perfis", module: "Acesso" },
@@ -33,7 +40,7 @@ const DEFAULT_PROFILES = [
 
 const DEFAULT_PROFILE_PERMISSIONS: Record<string, string[]> = {
   administrator: DEFAULT_PERMISSIONS.map(permission => permission.code),
-  operator: ["catalog.read", "stock.read", "pos.open", "pos.sell"],
+  operator: ["catalog.read", "stock.read", "pos.terminals.read", "pos.cash.open", "pos.cash.close", "pos.sell", "pos.adjust"],
   auditor: ["catalog.read", "stock.read", "reports.read", "audit.read"],
 };
 

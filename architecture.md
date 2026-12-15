@@ -158,15 +158,20 @@ Exemplos:
 
 Verde profundo institucional: `#185547`.
 
+## Matriz fina de permissões
+
+A autorização agora diferencia leitura e mutação por domínio. O catálogo mantém `catalog.read` e `catalog.write`; o acesso passa a oferecer `users.read`, `users.profiles.manage` e `users.invites.manage`; e o PDV passa a oferecer `pos.terminals.read`, `pos.cash.open`, `pos.cash.close`, `pos.sell`, `pos.adjust` e `pos.manage`. Os códigos legados `users.manage` e `pos.open` continuam aceitos como compatibilidade durante a migração de perfis já atribuídos.
+
+O backend usa `permissionProcedureAny` para aceitar explicitamente a permissão nova ou o código legado equivalente. A interface usa a mesma matriz para ocultar ações de criação, atribuição, suspensão, abertura e fechamento de caixa. O perfil administrador continua com acesso amplo, enquanto o perfil operador recebe somente as capacidades operacionais necessárias. A proteção efetiva permanece no backend; a interface apenas reduz ações indevidas.
+
 ## Próximas fases
 
-1. Aplicar a matriz fina de permissões em cada domínio e definir responsáveis institucionais.
-2. PDVs, terminais, heartbeat e caixas.
-3. Parcelamentos e integrações de pagamento.
-4. Consignações e documentos.
-5. Custos, DRE, taxas e resultados.
-6. Google Drive, MarketUP e exportações verificadas.
-7. Backups, instaladores e testes multiplataforma.
+1. Definir responsáveis institucionais e política de expiração, retenção e revogação de convites.
+2. Controlar sessões únicas por operador e terminal, incluindo heartbeat.
+3. Configurar provedor financeiro autorizado e implementar autorização, consulta, estorno e reconciliação.
+4. Consignações, documentos fiscais, custos, DRE, taxas e resultados.
+5. Google Drive, MarketUP e exportações verificadas.
+6. Backups, instaladores e testes multiplataforma.
 
 ## Limitações atuais
 

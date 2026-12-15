@@ -49,10 +49,13 @@
 - R060: O crédito deve aceitar de 1 a 24 parcelas e os demais meios devem permanecer à vista nesta fase.
 - R061: A reversão financeira deve ser vinculada ao pagamento original, ao ajuste e ao valor revertido.
 - R062: A reversão deve exibir estado pendente quando não houver provedor autorizado configurado.
+- R063: A autorização deve separar consulta de usuários, gestão de perfis e gestão de convites.
+- R064: A autorização do PDV deve separar consulta de terminais, abertura e fechamento de caixa, vendas, ajustes e gestão de terminais.
+- R065: Os códigos antigos de autorização devem permanecer aceitos durante a migração dos perfis existentes.
+- R066: A interface deve ocultar ações de usuários e PDV quando a permissão correspondente não estiver presente.
 
 ## Requisitos preservados para as próximas fases
 
-- R017: Aplicar permissões finas em todos os módulos de negócio.
 - R018: Definir política institucional de expiração, retenção e revogação de convites.
 - R019: Implementar recuperação de senha e MFA quando o provedor for validado.
 - R020: Controlar sessões únicas por operador e terminal.

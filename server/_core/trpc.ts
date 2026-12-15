@@ -31,7 +31,7 @@ const requireUser = t.middleware(async opts => {
 
 export const protectedProcedure = t.procedure.use(requireUser);
 
-function buildPermissionProcedure(permissionCode: string) {
+function buildPermissionProcedure(permissionCodes: string[]) {
   return t.procedure.use(async opts => {
     const { ctx, next } = opts;
     if (!ctx.user || ctx.user.status !== "active") {
@@ -39,14 +39,15 @@ function buildPermissionProcedure(permissionCode: string) {
     }
     if (ctx.user.role === "admin") return next({ ctx: { ...ctx, user: ctx.user } });
     const access = await getUserAccessSummary(ctx.user.id);
-    if (!access.permissions.some(item => item.code === permissionCode)) {
-      throw new TRPCError({ code: "FORBIDDEN", message: `Permissão necessária: ${permissionCode}.` });
+    if (!access.permissions.some(item => permissionCodes.includes(item.code))) {
+      throw new TRPCError({ code: "FORBIDDEN", message: `Permissão necessária: ${permissionCodes.join(" ou ")}.` });
     }
     return next({ ctx: { ...ctx, user: ctx.user } });
   });
 }
 
-export const permissionProcedure = (permissionCode: string) => buildPermissionProcedure(permissionCode);
+export const permissionProcedure = (permissionCode: string) => buildPermissionProcedure([permissionCode]);
+export const permissionProcedureAny = (...permissionCodes: string[]) => buildPermissionProcedure(permissionCodes);
 
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {

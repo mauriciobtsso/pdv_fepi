@@ -42,4 +42,4 @@ Não use `/admin`. Não coloque credenciais no código. Não publique dados inst
 
 ## Próxima etapa sugerida
 
-Configurar provedor financeiro autorizado e concluir reversões externas; depois implementar relatórios e integrações verificadas. A matriz está em `requirements.md`.
+Após o reforço da matriz fina de permissões, o próximo passo é definir responsáveis e políticas de acesso e, na sequência, configurar um provedor financeiro autorizado para concluir reversões externas. Depois entram relatórios e integrações verificadas. A matriz está em `requirements.md`.
