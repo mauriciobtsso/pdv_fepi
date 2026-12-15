@@ -746,3 +746,22 @@ Após confirmação explícita, foi executado `pnpm db:migrate` no ambiente segu
 A verificação somente leitura confirmou que `auth_sessions` existe no TiDB com as 12 colunas esperadas: `id`, `sessionKey`, `userId`, `deviceId`, `deviceLabel`, `ipAddress`, `userAgent`, `createdAt`, `lastSeenAt`, `expiresAt`, `revokedAt` e `revokedReason`. A tabela `__drizzle_migrations` registrou uma nova entrada correspondente à migration 0010. A tabela institucional `institution_settings` também foi encontrada.
 
 O endpoint público `/api/health` do Render continuou respondendo HTTP 200 após a operação. O código permanece limpo na branch `main`, no commit `f16685a`, sincronizado com `origin/main` e `github/main`. A próxima validação é funcional: confirmar que o serviço Render está executando esse commit, testar login, logout, conflito, heartbeat e sincronização entre abas sem registrar credenciais.
+
+## 2026-12-15 — Correção de login após falha da migration 0010
+
+### Diagnóstico
+
+Após o deploy do commit `85d850f`, o Render estava saudável e `/api/health` retornava `{"status":"ok"}`, mas o login com credenciais válidas exibia `Não foi possível entrar`. Os logs do Render registraram `ER_NO_SUCH_TABLE` para `fepi_erp_pdv.auth_sessions` durante a consulta de sessões ativas do usuário. A causa não era a senha: a tabela exigida pelo novo fluxo de autenticação não existia no TiDB real.
+
+### Correção controlada
+
+- A checagem `pnpm drizzle-kit check` passou.
+- A tentativa de `pnpm db:migrate` falhou sem detalhar o erro no CLI.
+- Foi executado somente o SQL versionado de `drizzle/0010_auth_sessions.sql`, sem `db:push`, reset, `DROP` ou alteração destrutiva.
+- A tabela `auth_sessions` foi criada com as 12 colunas esperadas e os índices `auth_sessions_user_idx`, `auth_sessions_active_idx` e `auth_sessions_sessionKey_unique`.
+- O hash exato da migration 0010 foi registrado em `__drizzle_migrations` após a confirmação da tabela.
+- A conexão do banco foi usada somente em arquivo temporário protegido e removida após cada operação; nenhuma credencial foi registrada neste arquivo, no Git ou no chat.
+
+### Estado e pendência adicional
+
+A consulta somente leitura mostrou que a migration `0009_institution_settings.sql` e a tabela `institution_settings` também não estão presentes no banco, embora registros históricos anteriores afirmassem que essa etapa havia sido aplicada. A `0009` permanece pendente de autorização separada porque, além de criar a tabela, contém carga inicial de dados institucionais. O login deve ser retestado após a correção da `0010`.
