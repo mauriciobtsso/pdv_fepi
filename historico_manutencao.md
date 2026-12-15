@@ -819,3 +819,16 @@ Foi carregada uma segunda instância same-origin autenticada em contexto separad
 ### Estado da etapa
 
 Heartbeat e sincronização de logout foram homologados. O login móvel foi validado visualmente; o painel autenticado móvel permanece como validação recomendada, não como falha funcional confirmada.
+
+## 2026-12-15 — Homologação inicial da tela `/instituicao`
+
+No Render, com sessão administrativa autenticada, a rota `/instituicao` carregou corretamente os dados persistidos da FEPI:
+
+- Razão social, nome de uso e CNPJ formatado.
+- CEP, logradouro, número, bairro, cidade e UF.
+- Telefone, e-mail, site e Instagram.
+- Ações administrativas de salvar, restaurar teste e excluir cadastro visíveis para o perfil Administrador.
+
+A consulta opcional de CEP via ViaCEP foi executada com sucesso. Ela preencheu o formulário com `Rua Olavo Bilac` e `Centro`, sem gravar automaticamente. Após recarregar a página, os valores persistidos permaneceram `R. Olavo Bilac` e `Centro (Sul)`, confirmando que a consulta externa não alterou o banco.
+
+Não foram acionados `Salvar cadastro`, `Restaurar teste` ou `Excluir cadastro` nesta homologação inicial: salvar poderia gerar alteração/auditoria mesmo com os mesmos dados, e restaurar/excluir são operações persistentes. O CRUD completo permanece pendente de confirmação específica e dados de teste autorizados.
