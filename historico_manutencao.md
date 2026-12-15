@@ -1018,3 +1018,14 @@ A cobertura automatizada das regras centrais de PDV, caixa, pagamentos, ajustes,
 ### Próxima etapa recomendada
 
 Publicar a correção no Render e repetir um teste HTTP controlado de fechamento com operador proprietário, operador diferente e administrador. Em seguida, avançar para a melhoria do fechamento de caixa, incluindo total esperado por meio de pagamento, valor contado, divergência, relatório e auditoria do fechamento.
+
+
+## 2026-12-15 — Higienização dos dados de homologação do PDV
+
+A higienização controlada do ambiente de homologação foi concluída sem excluir vendas, ajustes ou auditorias históricas.
+
+O terminal `HOM-PDV-MXP50AY6` foi localizado e inativado pela API oficial, permanecendo cadastrado para preservar a trilha histórica. A consulta ao TiDB confirmou zero caixas abertos antes e depois da operação. Os estoques dos produtos utilizados na homologação permaneceram reconciliados em `25` unidades para o produto ID `20` e `8` unidades para o produto ID `24`.
+
+As sessões de autenticação do usuário de teste ID `30001` foram revogadas com o motivo controlado `homologacao_higienizada`, resultando em zero sessões ativas. A atribuição do perfil temporário foi removida. Foram encontrados dois perfis temporários sem atribuições (`homologacao.catalogo.leitura.*`), e ambos foram removidos junto com suas associações de permissões; nenhum perfil padrão ou usuário real foi afetado.
+
+O usuário de homologação e seu histórico permanecem cadastrados para auditoria, enquanto o terminal, caixas, sessões e perfis temporários não podem mais ser usados acidentalmente na operação. A etapa de higienização foi concluída e o próximo passo é avançar para o fechamento de caixa com total esperado por meio de pagamento, valor contado, divergência e auditoria.
