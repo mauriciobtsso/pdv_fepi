@@ -1216,3 +1216,22 @@ O commit `d6d13cf feat: adiciona conciliacao financeira diaria` foi publicado no
 O CSV atualizado foi baixado e conferido. Ele apresentou a linha de conciliação diária, datas ISO-8601 e o fechamento com `R$ 100,00/R$ 98,75` no meio dinheiro, além dos demais meios zerados. A homologação foi somente leitura e não alterou vendas, estoque, caixas, terminais ou registros financeiros.
 
 As validações locais permaneceram aprovadas: `pnpm check`, 35 testes, `pnpm build` e `git diff --check`. A próxima prioridade é avaliar paginação financeira no backend para conjuntos maiores e, depois, consolidar uma visão de fechamento por terminal e operador.
+
+## 2026-12-15 — Homologação da paginação backend dos relatórios
+
+O deploy do commit `800d443 feat: pagina detalhes dos relatorios no backend` foi confirmado como `live` no serviço `fepi-erp-pdv` do Render. A tela autenticada `/relatorios` foi reaberta e permaneceu funcional após a publicação.
+
+Com os filtros de 15/12/2026, operador `1` e terminal `1`, os cartões e os relatórios financeiros mantiveram os valores homologados: 2 vendas, bruto de `R$ 746,00`, ajustes de `R$ 608,05`, vendas líquidas e recebível líquido de `R$ 137,95`, 9 reversões pendentes no provedor e fechamento com diferença de `-R$ 1,25`.
+
+A tabela `Vendas por período` confirmou paginação no banco, exibindo `Página 1 de 20 · 499 registros no banco`; a navegação para a página 2 foi executada e apresentou registros diferentes, sem erro. Os filtros de período, operador e terminal foram preenchidos e consultados com sucesso.
+
+Na sequência, a tela foi ampliada para usar a procedure `reports.details` também nas tabelas de ajustes, reversões financeiras e auditoria completa do PDV. A paginação é feita no backend com 25 registros por página, contagem total e os mesmos filtros da consulta principal. Os resumos consolidados continuam preservados para os cartões e agrupamentos financeiros.
+
+Validações locais após a ampliação:
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+
+A homologação visual das vendas e a estabilidade dos filtros foram concluídas. A nova ampliação de ajustes, reversões e auditoria está validada localmente e seguirá para publicação e nova conferência no Render.
