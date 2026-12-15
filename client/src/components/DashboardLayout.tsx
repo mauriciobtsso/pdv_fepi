@@ -136,6 +136,7 @@ function DashboardLayoutContent({
 
   return (
     <>
+      <a href="#conteudo-principal" className="skip-link">Ir para o conteúdo principal</a>
       <div className="relative" ref={sidebarRef}>
         <Sidebar
           collapsible="icon"
@@ -243,7 +244,7 @@ function DashboardLayoutContent({
             </div>
           </div>
         )}
-        <main className="flex-1 p-4">{children}</main>
+        <main id="conteudo-principal" tabIndex={-1} className="flex-1 p-4 outline-none sm:p-6 lg:p-8">{children}</main>
       </SidebarInset>
     </>
   );

@@ -31,11 +31,14 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = document.documentElement;
+    const colorSchemeMeta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
     if (theme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
+    root.style.colorScheme = theme;
+    colorSchemeMeta?.setAttribute("content", theme);
 
     if (switchable) {
       localStorage.setItem("theme", theme);

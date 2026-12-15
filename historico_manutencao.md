@@ -1253,3 +1253,16 @@ As fases funcionais e de homologação do FEPI ERP + PDV ficam pausadas temporar
 A nova frente autorizada é revisar e modernizar o layout e o design de todo o aplicativo seguindo as orientações do repositório público `https://github.com/GoogleChrome/modern-web-guidance`. Antes de alterar a interface, será feita uma leitura orientada das recomendações de acessibilidade, responsividade, performance, componentes, interação, tipografia, cor, modo escuro, estados de carregamento e redução de ruído visual.
 
 Nenhuma alteração visual foi aplicada ainda nesta entrada. O branch local estava limpo em `main`, alinhado ao remoto, no commit `31482bc`. A implementação deverá preservar os fluxos, contratos tRPC, regras de negócio, dados persistentes e homologações existentes; qualquer erro, decisão de design, solução, validação e publicação deverá ser acrescentado ao final deste arquivo, sem apagar ou resumir o histórico anterior.
+
+
+## 2026-12-15 — Fundação visual acessível do redesign
+
+Foi estudado o repositório `GoogleChrome/modern-web-guidance` e executado o `legacy-scan` no FEPI ERP + PDV. O diagnóstico inicial encontrou dois pontos: sincronização incompleta de `color-scheme` no tema e envio por Enter incompatível com composição IME no chat.
+
+O primeiro lote foi implementado sem alterar contratos, regras de negócio ou dados persistentes. O HTML agora declara `viewport-fit=cover` e `meta[name="color-scheme"]`; o `ThemeContext` sincroniza a classe, o estilo `color-scheme` da raiz e a meta tag; o chat ignora Enter enquanto `isComposing` ou `keyCode=229`; e o shell recebeu skip link, landmark principal com foco programático e espaçamento responsivo.
+
+O CSS global passou a aplicar tokens de tema na raiz, `line-height` unitless, `text-wrap` deliberado, foco visível, alvos de toque maiores em ponteiros coarse, reflow sem limitar zoom, forced colors, `accent-color`, proteção de reduced motion e propriedades de quebra de texto.
+
+Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso já conhecido de bundle acima de 500 kB; `git diff --check` aprovado; novo `legacy-scan` com 0 findings nas 38 regras qualificadas.
+
+O plano vivo está em `modern_web_guidance_redesign.md`. A próxima frente é redesenhar o shell de navegação e revisar as telas por densidade, responsividade, estados de carregamento e acessibilidade visual.
