@@ -798,3 +798,24 @@ Na sequência, foi acionada a opção **Encerrar sessão anterior e entrar**. O 
 ### Próximos testes da etapa
 
 Continuam pendentes o heartbeat da sessão de autenticação, a sincronização de logout entre abas e o comportamento em viewport móvel.
+
+## 2026-12-15 — Heartbeat, sincronização entre abas e viewport móvel
+
+### Heartbeat da sessão de autenticação
+
+O cliente configura o heartbeat a cada 60 segundos. A consulta somente leitura ao TiDB mediu a sessão ativa antes e depois de 65 segundos: `lastSeenAt` avançou de `19:16:48Z` para `19:18:51Z`, mantendo a sessão ativa. O arquivo temporário de conexão foi removido após a consulta.
+
+### Sincronização de logout entre abas
+
+Foi carregada uma segunda instância same-origin autenticada em contexto separado. Após o logout na janela principal, o segundo contexto recebeu a notificação de logout, descarregou a aplicação e registrou o marcador persistente `second-context-unloaded`; a janela principal também retornou a `/login`. Isso confirma o fluxo baseado em `BroadcastChannel`/evento de armazenamento.
+
+### Viewport móvel
+
+- A página publicada contém `meta viewport` com `width=device-width` e `initial-scale=1.0`.
+- O breakpoint de mobile é `768px`; o layout possui sidebar colapsável e cabeçalho móvel específico.
+- A tela pública de login foi capturada no Render em viewport real de `375x812`: campos, botão e texto ficaram dentro da largura, sem corte visual.
+- A métrica no navegador interativo desktop não apresentou overflow horizontal. A captura autenticada do painel em viewport móvel real ainda não foi possível nesta sessão porque o navegador headless não reutiliza a sessão autenticada; portanto, a parte autenticada está validada estruturalmente, mas permanece recomendável uma homologação visual final em aparelho ou navegador com sessão móvel.
+
+### Estado da etapa
+
+Heartbeat e sincronização de logout foram homologados. O login móvel foi validado visualmente; o painel autenticado móvel permanece como validação recomendada, não como falha funcional confirmada.
