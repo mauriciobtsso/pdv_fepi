@@ -960,3 +960,30 @@ A leitura direta e somente leitura de `access_audit_log` confirmou registros dos
 ### Estado da etapa 3
 
 Usuários, perfis, permissões finas, criação/atribuição de perfil, convite, expiração, revogação, bloqueio de ações administrativas e auditoria de acesso foram homologados. Permanecem como dados controlados de teste o perfil temporário criado e o convite expirado/revogado, sem impacto sobre produtos ou usuários reais.
+
+
+## 2026-12-15 — Homologação de PDV e caixa — etapa 4
+
+Foi realizada homologação ponta a ponta no Render, usando o terminal identificado como `HOM-PDV-MXP50AY6` e sessões de caixa controladas. O terminal foi criado pelo fluxo administrativo, listado, aberto, inativado após o fechamento e reativado com sucesso. As sessões de homologação permaneceram fechadas ao final; não há caixa de teste aberto.
+
+### Caixa, heartbeat e sessão abandonada
+
+A abertura de caixa foi concluída com valor inicial controlado e o heartbeat retornou HTTP 200. Para testar o bloqueio de abandono sem esperar o timeout, somente o `lastHeartbeatAt` da sessão de teste foi ajustado para cinco minutos no passado; nenhuma venda foi criada durante esse estado. A tentativa de venda foi bloqueada com HTTP 409. Em seguida, o heartbeat oficial restaurou a sessão e a operação prosseguiu normalmente. O fechamento de caixa também retornou HTTP 200.
+
+### Venda, estoque e pagamentos
+
+Foi escolhida uma unidade de estoque disponível para homologação, sem cadastrar ou excluir produto. A venda controlada usou cinco unidades do produto ID `20`, dois pagamentos no mesmo checkout — crédito parcelado em 3 vezes e dinheiro — e foi confirmada com comprovante único. A consulta do comprovante retornou os dois pagamentos. A repetição da mesma requisição com a mesma chave de idempotência retornou a venda existente com `alreadyProcessed: true`, sem nova baixa de estoque.
+
+### Ajustes financeiros e operacionais
+
+Na mesma venda foram homologados, em sequência controlada, troca de uma unidade pelo produto ID `24`, estorno parcial, devolução parcial e cancelamento do saldo restante. A venda terminou com status `cancelled`, e foram registrados cinco reversões de pagamento, distribuídas conforme os pagamentos da venda. A troca manteve corretamente uma unidade do produto de reposição como saída operacional.
+
+A primeira execução do teste foi interrompida por uma asserção agregada incorreta: uma troca não pode ser considerada estoque líquido zero quando o produto de reposição permanece vendido. O caixa deixado aberto foi encerrado pelo fluxo oficial. Como essa execução e a troca afetaram estoques de produtos reais de teste operacional, foi feita reconciliação controlada pela API oficial `catalog.update`, com auditoria: o produto ID `20` retornou de `24` para `25` unidades e o produto ID `24` retornou de `7` para `8` unidades. A consulta final confirmou os valores restaurados e os registros `created`/`updated` correspondentes na auditoria de produtos. Nenhum produto foi excluído.
+
+### Auditoria confirmada
+
+A auditoria de acesso confirmou os eventos `pos.terminal_created`, `pos.terminal_active`, `pos.terminal_inactive`, `pos.cash_opened`, `pos.cash_closed`, `pos.sale_completed`, `pos.sale_exchange`, `pos.sale_refund`, `pos.sale_return` e `pos.sale_cancel`. A trilha de estoque e a trilha financeira permaneceram associadas à venda e aos ajustes por meio de `sale_adjustments`, `sale_adjustment_items` e `payment_reversals`.
+
+### Estado da etapa 4
+
+Cadastro e ativação de terminal, abertura de caixa, heartbeat, bloqueio de venda com sessão abandonada, fechamento, venda com estoque, pagamentos múltiplos, parcelamento, comprovante, cancelamento, estorno, troca, devolução, reversão de estoque e auditoria foram homologados. O estoque final dos produtos utilizados foi reconciliado aos valores anteriores conhecidos e todas as sessões de homologação estão fechadas. Permanecem fora desta homologação integrações reais de adquirente, PIX, emissão fiscal e liquidação financeira externa; os pagamentos foram registrados como meios operacionais internos de teste.
