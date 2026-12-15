@@ -123,3 +123,29 @@ Executar os primeiros testes funcionais após a publicação do ERP + PDV no Ren
 ### Resultado e limitações
 
 O serviço publicado está disponível, o health check está operacional e as rotas de autenticação e autorização rejeitam acessos inválidos conforme esperado. O teste de login positivo ainda depende de execução no navegador ou cliente seguro com as credenciais mantidas exclusivamente no Render; elas não estão armazenadas no ambiente local e não foram repetidas no chat.
+
+## 2026-12-15 — Correção da sessão após login e conclusão do schema TiDB
+
+### Diagnóstico
+
+O login positivo emitia o cookie `webdev_app_session`, mas `auth.me` falhava porque o banco TiDB continha apenas `users`; as tabelas `operator_invites`, catálogo, caixa, vendas e permissões ainda não existiam. O frontend interpretava o erro interno como ausência de sessão e retornava à tela de login.
+
+### Ações
+
+- Redefini o hash e o salt da conta administrativa existente, preservando seu e-mail, perfil e demais dados.
+- Completei as migrations `0002` a `0008` no TiDB com TLS, sem apagar dados.
+- O schema passou a conter 18 tabelas, incluindo `__drizzle_migrations`.
+- Ajustei `drizzle.config.ts` para usar TLS validado no TiDB Cloud.
+- Corrigi `auth.me` para nunca retornar `passwordHash` ou `passwordSalt` ao cliente.
+- Reproduzi o login no navegador e confirmei o painel autenticado com o administrador.
+
+### Validação
+
+- Login: HTTP 200.
+- `auth.me` com cookie: HTTP 200.
+- Painel inicial: exibido com sessão protegida e perfil Administrador.
+- `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check`: aprovados.
+
+### Risco residual
+
+A nova senha administrativa deve ser mantida somente pelo responsável. Recuperação de senha, MFA e redefinição por e-mail continuam desabilitados até a validação de provedor e política institucional.

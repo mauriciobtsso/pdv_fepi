@@ -51,7 +51,8 @@ export const appRouter = router({
       } catch {
         // A sessão local continua válida mesmo quando o catálogo de acesso ainda não foi inicializado.
       }
-      return { ...opts.ctx.user, access };
+      const { passwordHash: _passwordHash, passwordSalt: _passwordSalt, ...safeUser } = opts.ctx.user;
+      return { ...safeUser, access };
     }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
