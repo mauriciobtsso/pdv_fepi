@@ -1054,3 +1054,25 @@ A migration `0015_cash_closure_reports.sql` foi revisada para conter somente a c
 ### Estado da etapa
 
 A implementação local e os testes automatizados da melhoria foram concluídos. Próxima etapa: publicar a alteração, aplicar a migration 0015 de forma controlada após autorização e homologar um fechamento real com valores contados, relatório persistido, diferença e auditoria.
+
+
+## 2026-12-15 — Aplicação da migration 0015 e homologação persistente
+
+A migration `0015_cash_closure_reports` foi aplicada de forma controlada no TiDB real pelo comando `pnpm db:migrate`. A tabela foi confirmada com suas colunas, chave primária, unicidade por `cashSessionId` e índices de terminal e operador. O histórico interno do Drizzle também confirmou o hash da migration 0015 registrada como aplicada.
+
+A homologação persistente foi executada pelo serviço da aplicação, sem inserção manual do relatório. O terminal de teste `HOM-PDV-MXP50AY6` foi reativado temporariamente, foi aberta a sessão de caixa ID `3` com abertura de `R$ 100,00`, e o fechamento foi realizado com os valores contados por meio: dinheiro `R$ 98,75`, débito `R$ 0,00`, crédito `R$ 0,00`, PIX `R$ 0,00` e outros `R$ 0,00`.
+
+O relatório persistido recebeu ID `1` e apresentou:
+
+- Total esperado: `R$ 100,00`.
+- Total contado: `R$ 98,75`.
+- Diferença: `-R$ 1,25`.
+- Observação: `Homologação fechamento 0015`.
+
+A consulta independente no TiDB confirmou a sessão ID `3` como fechada, com `closingAmount` de `R$ 98,75`, o relatório associado à sessão e o terminal novamente inativo. A auditoria confirmou os eventos `pos.terminal_active`, `pos.cash_opened`, `pos.cash_closed`, `pos.cash_closure_reported` com diferença `-1.25` e `pos.terminal_inactive`. Ao final havia zero caixas abertos.
+
+Nenhum produto, venda, ajuste ou estoque foi alterado nesta homologação; o teste utilizou uma sessão sem venda e preservou o terminal como cadastro histórico inativo.
+
+### Estado da etapa
+
+A migration 0015 está aplicada no TiDB real e a persistência do fechamento, relatório, diferença e auditoria foi homologada com sucesso no ambiente publicado. A próxima etapa é repetir, se necessário, um fechamento com vendas e múltiplos meios de pagamento em uma janela de homologação autorizada, ou avançar para melhorias operacionais do relatório.
