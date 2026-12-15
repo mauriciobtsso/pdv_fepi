@@ -1235,3 +1235,13 @@ Validações locais após a ampliação:
 - `git diff --check`: aprovado.
 
 A homologação visual das vendas e a estabilidade dos filtros foram concluídas. A nova ampliação de ajustes, reversões e auditoria está validada localmente e seguirá para publicação e nova conferência no Render.
+
+## 2026-12-15 — Homologação final da paginação ampliada no Render
+
+O commit `d12e47a feat: pagina detalhes financeiros e auditoria` foi publicado no GitHub e o deploy `dep-dcgr18oae00c73ejtg1g` foi confirmado como `live` no Render.
+
+Após o deploy, `/relatorios` foi reaberta na sessão autenticada e carregou sem erro. Os resumos financeiros permaneceram coerentes com a homologação anterior. A tabela de ajustes passou a exibir os detalhes paginados no banco, com data, venda, operação, responsável, valor e motivo; a auditoria completa do PDV passou a usar a mesma procedure paginada, com evento, usuário, resultado e detalhes; e as reversões financeiras passaram a ter tabela própria paginada.
+
+A consulta publicada manteve os filtros de período, operador e terminal e não realizou qualquer alteração persistente. Não houve migration, limpeza de dados, alteração de estoque, venda, caixa, terminal ou registro financeiro.
+
+A camada de paginação backend das quatro seções de maior volume (`sales`, `adjustments`, `reversals` e `audit`) está publicada. A próxima prioridade é consolidar a experiência de exportação paginada/totalizada e revisar eventuais limites de consulta e índices, sem alterar o escopo funcional já homologado.
