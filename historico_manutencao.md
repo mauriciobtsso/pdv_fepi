@@ -1131,3 +1131,17 @@ O login exigiu o encerramento controlado da sessão anterior de homologação id
 ### Estado da etapa
 
 A publicação e homologação da tela operacional foram concluídas com sucesso. A próxima prioridade automática será evoluir a tela com exportação e paginação dos relatórios, mantendo a etapa 4 temporariamente postergada.
+
+
+## 2026-12-15 — Exportação e paginação dos relatórios operacionais
+
+Após a homologação no Render, foi iniciada a próxima melhoria automática da camada de relatórios. A tela `/relatorios` agora oferece exportação CSV do conjunto filtrado, incluindo vendas, fechamentos, ajustes e auditoria do PDV, com tratamento de aspas, acentuação e BOM UTF-8 para abertura adequada em planilhas.
+
+As tabelas operacionais passaram a usar paginação local de 25 registros por página, mantendo o limite seguro de dados retornados pela consulta consolidada e permitindo navegar pelos registros sem sobrecarregar a tela.
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+
+A alteração está pronta para publicação no Render. A etapa 4 continua temporariamente postergada.
