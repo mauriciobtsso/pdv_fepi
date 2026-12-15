@@ -1,13 +1,15 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { permissionProcedure, permissionProcedureAny, protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { adminProcedure, permissionProcedure, permissionProcedureAny, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
 import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
 import { closeCash, createTerminal, heartbeatCash, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { createSale, getSaleReceipt, listRecentSales } from "./sales";
 import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
+import { deleteInstitution, getInstitution, lookupCep, lookupCnpj, saveInstitution } from "./institution";
+import { importProducts } from "./productImport";
 
 const productInput = z.object({
   title: z.string().trim().min(2).max(255),
@@ -39,6 +41,28 @@ const listInput = z.object({
   consignedOnly: z.boolean().default(false),
 });
 
+const productImportInput = z.object({
+  rows: z.array(z.object({ barcode: z.unknown().optional(), title: z.unknown().optional(), acquisitionCost: z.unknown().optional(), salePrice: z.unknown().optional(), stockTotal: z.unknown().optional(), publisher: z.unknown().optional(), category: z.unknown().optional(), origin: z.unknown().optional(), sku: z.unknown().optional(), ean: z.unknown().optional(), isbn: z.unknown().optional(), availability: z.unknown().optional() })).min(1).max(5000),
+});
+
+const institutionInput = z.object({
+  legalName: z.string().trim().min(2).max(255),
+  tradeName: z.string().max(255).optional().nullable(),
+  cnpj: z.string().min(14).max(18),
+  cpf: z.string().max(14).optional().nullable(),
+  cep: z.string().max(9).optional().nullable(),
+  street: z.string().max(255).optional().nullable(),
+  number: z.string().max(20).optional().nullable(),
+  complement: z.string().max(120).optional().nullable(),
+  neighborhood: z.string().max(120).optional().nullable(),
+  city: z.string().max(120).optional().nullable(),
+  state: z.string().max(2).optional().nullable(),
+  phone: z.string().max(20).optional().nullable(),
+  email: z.string().email().max(320).optional().nullable(),
+  website: z.string().max(255).optional().nullable(),
+  instagram: z.string().max(120).optional().nullable(),
+});
+
 export const appRouter = router({
   system: systemRouter,
   auth: router({
@@ -66,6 +90,15 @@ export const appRouter = router({
     list: permissionProcedure("catalog.read").input(listInput).query(({ input }) => listProducts(input)),
     create: permissionProcedure("catalog.write").input(productInput).mutation(({ input, ctx }) => createProduct(input, ctx.user.id)),
     update: permissionProcedure("catalog.write").input(productInput.extend({ id: z.number().int().positive() })).mutation(({ input, ctx }) => updateProduct(input, ctx.user.id)),
+    import: permissionProcedure("catalog.write").input(productImportInput).mutation(({ input, ctx }) => importProducts(input.rows, ctx.user.id)),
+  }),
+
+  institution: router({
+    get: adminProcedure.query(() => getInstitution()),
+    save: adminProcedure.input(institutionInput).mutation(({ input, ctx }) => saveInstitution(input, ctx.user.id)),
+    delete: adminProcedure.mutation(({ ctx }) => deleteInstitution(ctx.user.id)),
+    lookupCep: adminProcedure.input(z.object({ cep: z.string().max(9) })).query(({ input }) => lookupCep(input.cep)),
+    lookupCnpj: adminProcedure.input(z.object({ cnpj: z.string().max(18) })).query(({ input }) => lookupCnpj(input.cnpj)),
   }),
 
   users: router({

@@ -20,7 +20,7 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { BarChart3, BookOpen, CircleDollarSign, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { BarChart3, BookOpen, Building2, CircleDollarSign, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
@@ -33,6 +33,7 @@ const menuItems = [
   { icon: CircleDollarSign, label: "PDV e caixa", path: "/pdv" },
   { icon: BarChart3, label: "Relatórios", path: "/", soon: true },
   { icon: Users, label: "Usuários e perfis", path: "/usuarios" },
+  { icon: Building2, label: "Instituição", path: "/instituicao" },
 ];
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";

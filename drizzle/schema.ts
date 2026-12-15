@@ -225,6 +225,29 @@ export const productAuditLog = mysqlTable(
   ],
 );
 
+export const institutionSettings = mysqlTable("institution_settings", {
+  id: int("id").autoincrement().primaryKey(),
+  legalName: varchar("legalName", { length: 255 }).notNull(),
+  tradeName: varchar("tradeName", { length: 255 }),
+  cnpj: varchar("cnpj", { length: 14 }).notNull().unique(),
+  cpf: varchar("cpf", { length: 11 }),
+  cep: varchar("cep", { length: 8 }),
+  street: varchar("street", { length: 255 }),
+  number: varchar("number", { length: 20 }),
+  complement: varchar("complement", { length: 120 }),
+  neighborhood: varchar("neighborhood", { length: 120 }),
+  city: varchar("city", { length: 120 }),
+  state: varchar("state", { length: 2 }),
+  phone: varchar("phone", { length: 20 }),
+  email: varchar("email", { length: 320 }),
+  website: varchar("website", { length: 255 }),
+  instagram: varchar("instagram", { length: 120 }),
+  createdBy: int("createdBy"),
+  updatedBy: int("updatedBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+}, table => [index("institution_settings_cnpj_idx").on(table.cnpj)]);
+
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 export type Product = typeof products.$inferSelect;
@@ -242,3 +265,5 @@ export type SalePayment = typeof salePayments.$inferSelect;
 export type PaymentReversal = typeof paymentReversals.$inferSelect;
 export type SaleAdjustment = typeof saleAdjustments.$inferSelect;
 export type SaleAdjustmentItem = typeof saleAdjustmentItems.$inferSelect;
+export type InstitutionSettings = typeof institutionSettings.$inferSelect;
+export type InsertInstitutionSettings = typeof institutionSettings.$inferInsert;

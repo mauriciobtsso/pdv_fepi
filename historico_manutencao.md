@@ -222,3 +222,58 @@ Nenhum dos próximos passos deve criar cobrança, mudar o banco para PostgreSQL,
 ### Commits e sincronização
 
 A correção TLS foi registrada no commit `0d1b6a7`. A documentação dos testes, a preservação do histórico e a correção final de sessão, schema e exposição de campos sensíveis foram registradas em commits posteriores e sincronizadas com o GitHub real `mauriciobtsso/pdv_fepi`, branch `main`. O commit corretivo final publicado no Render é `77d77dd`.
+
+
+## 2026-12-15 — Cadastro institucional e importação idempotente do MarketUP
+
+### Pedido
+
+Cadastrar os dados institucionais de teste da FEPI, permitir edição e exclusão, aceitar formatos brasileiros de CNPJ/CPF/CEP/telefone, usar APIs gratuitas para preenchimento quando aplicável e importar a planilha `Produtos.xlsx` exportada do MarketUP sem duplicar produtos em reimportações.
+
+### Ações realizadas
+
+- Criei a tabela MySQL/TiDB `institution_settings`, com cadastro único, CNPJ único, endereço, telefone, e-mail, site, Instagram, autoria, timestamps e auditoria administrativa.
+- Criei a migration versionada `drizzle/0009_institution_settings.sql`, com os dados institucionais fornecidos como carga inicial de teste. A migration foi preparada, mas não foi executada no TiDB real nesta etapa, respeitando a regra de aplicação controlada.
+- Adicionei as rotas tRPC administrativas `institution.get`, `institution.save`, `institution.delete`, `institution.lookupCep` e `institution.lookupCnpj`.
+- Adicionei a tela normal `/instituicao` e o item correspondente no menu lateral, sem criar `/admin`.
+- Implementei máscara e validação local de CNPJ, CEP e telefone brasileiro. CPF fica opcional e é normalizado sem depender de serviço externo.
+- Integrei consulta opcional de CEP pelo ViaCEP e consulta opcional de CNPJ pela BrasilAPI. Falhas dessas APIs não impedem o salvamento manual.
+- Adicionei importação pelo catálogo com leitura XLSX/CSV e comando `pnpm import:marketup`. A regra de identificação é código de barras, EAN, ISBN ou SKU; sem código estável a linha é ignorada com erro. Produtos ausentes no arquivo não são apagados.
+- O export recebido contém 2.370 linhas na aba `Plan 1`; todas possuem código de barras preenchido e os 2.370 códigos são distintos internamente.
+
+### Execução real da importação
+
+- Primeira execução controlada: 2.370 criados, 0 atualizados, 0 ignorados, 0 erros.
+- Segunda execução com o mesmo arquivo para comprovar idempotência: 0 criados, 2.370 atualizados, 0 ignorados, 0 erros.
+- A auditoria de criação/atualização foi registrada por produto. Nenhuma exclusão automática foi realizada.
+
+### Erros e correções
+
+1. A primeira execução do comando falhou porque o pacote XLSX importado como namespace não expôs `readFile` no modo ESM; a importação foi corrigida para o export default.
+2. A segunda execução foi interrompida porque o usuário encontrado no banco estava com papel `user`, não `admin`; o comando foi ajustado para usar qualquer usuário ativo apenas como ator de auditoria, sem ampliar permissões.
+3. A geração automática do Drizzle identificou que a migration local `0008_local_auth.sql` estava versionada, mas não aparecia no journal. A sequência foi corrigida sem reexecutar a autenticação: `0008_local_auth` permanece como migration de autenticação e `0009_institution_settings` contém somente a nova tabela e a carga institucional.
+
+### APIs gratuitas e limitações
+
+- ViaCEP é usado para consulta de CEP e preenchimento de logradouro, bairro, cidade e UF. O próprio serviço alerta contra uso massivo; por isso não há carga automática de bases inteiras.
+- BrasilAPI é usada apenas para consulta opcional de CNPJ. A consulta não é requisito para salvar e não substitui conferência administrativa.
+- Não foi adotada API de telefone ou CPF sem garantia de gratuidade, estabilidade, privacidade e legitimidade. A aplicação usa validação local de formato e dígitos quando aplicável.
+- O uso permanece restrito a serviços gratuitos; nenhuma API paga, recurso pago do Render ou migração para PostgreSQL foi criada.
+
+### Verificações
+
+- `pnpm check`: aprovado.
+- Testes unitários de CNPJ, CEP e telefone adicionados em `server/brazil.test.ts`.
+- Importação e reimportação da planilha executadas com sucesso conforme os relatórios acima.
+- `pnpm check` passou; `pnpm test` passou com 4 arquivos e 19 testes; `pnpm build` passou; `pnpm drizzle-kit check` informou que o histórico está consistente; `git diff --check` passou.
+
+### Pendências e riscos
+
+- A migration `0009_institution_settings.sql` ainda precisa de aplicação controlada no TiDB real. Não afirmar que a tela institucional está disponível no Render até aplicar a migration e confirmar `__drizzle_migrations`.
+- O próximo deploy precisa incluir o novo pacote XLSX, as rotas, a tela e a migration. O Render Free não executa pre-deploy; a migration deve ser aplicada manualmente a partir de ambiente seguro.
+- A carga inicial contém dados institucionais autorizados pelo pedido, mas não contém credenciais ou segredos.
+- Antes de uso operacional, validar no navegador o fluxo de editar, excluir, restaurar e preencher endereço por CEP.
+
+### Próximo passo prioritário
+
+Aplicar somente a migration `0009_institution_settings.sql` no TiDB real após confirmação operacional e validar a tela `/instituicao` no Render. Depois, homologar importações futuras com arquivos reais e relatório de divergências.

@@ -8,11 +8,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import DashboardLayout from "@/components/DashboardLayout";
 import { trpc } from "@/lib/trpc";
 import type { inferRouterOutputs } from "@trpc/server";
-import { BookOpen, ChevronLeft, ChevronRight, Edit3, Filter, Plus, Search, SlidersHorizontal } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Edit3, FileUp, Filter, Plus, Search, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
 import type { AppRouter } from "../../../server/routers";
+import * as XLSX from "xlsx";
 
 const money = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -62,6 +63,16 @@ export default function CatalogPage() {
     },
     onError: error => toast.error(error.message),
   });
+  const importMutation = trpc.catalog.import.useMutation({
+    onSuccess: result => {
+      toast.success(`Importação concluída: ${result.created} criados, ${result.updated} atualizados, ${result.ignored} ignorados.`);
+      if (result.errors.length) toast.warning(`${result.errors.length} linha(s) precisam de revisão.`);
+      void utils.catalog.stats.invalidate();
+      void utils.catalog.list.invalidate();
+      setHasSearched(true);
+    },
+    onError: error => toast.error(error.message),
+  });
 
   const submitSearch = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -104,6 +115,22 @@ export default function CatalogPage() {
     else createMutation.mutate(payload);
   };
 
+  const importMarketup = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      const workbook = XLSX.read(await file.arrayBuffer(), { type: "array" });
+      const rows = XLSX.utils.sheet_to_json<Record<string, unknown>>(workbook.Sheets[workbook.SheetNames[0]], { defval: "" }).map(row => ({
+        barcode: row["Código de Barras"], title: row["Descrição"], acquisitionCost: row["Preço de Custo"], salePrice: row["Preço Venda Varejo"], stockTotal: row["Quantidade em Estoque"], publisher: row["Marca"], category: row["Categoria do Produto"], origin: "MarketUP", sku: row["Código Interno"], availability: String(row["Ativo"]).toLowerCase() === "não" ? "inactive" : "available",
+      }));
+      if (!rows.length) throw new Error("A planilha não possui linhas de produtos.");
+      importMutation.mutate({ rows });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível ler a planilha.");
+    }
+  };
+
   const categories = Array.from(new Set((categoriesQuery.data?.items ?? []).map(item => item.category).filter(Boolean) as string[])).sort();
   const data = listQuery.data;
   const totalPages = data?.totalPages ?? 1;
@@ -118,7 +145,7 @@ export default function CatalogPage() {
             <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#17342d] sm:text-4xl">Catálogo e estoque</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Consulte por identificador ou refine a busca. A tela começa vazia para preservar velocidade em catálogos grandes.</p>
           </div>
-          {isAdmin ? <Button onClick={openCreate}><Plus className="size-4" />Cadastrar produto</Button> : null}
+          {isAdmin ? <div className="flex flex-wrap gap-2"><label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium shadow-sm hover:bg-accent"><FileUp className="size-4" />{importMutation.isPending ? "Importando..." : "Importar MarketUP"}<input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={importMarketup} disabled={importMutation.isPending} /></label><Button onClick={openCreate}><Plus className="size-4" />Cadastrar produto</Button></div> : null}
         </header>
 
         <Card className="border-[#dbe8df] bg-white/90 shadow-[0_14px_40px_rgba(24,85,71,0.06)]">

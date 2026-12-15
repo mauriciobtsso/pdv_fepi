@@ -9,6 +9,7 @@ import Home from "@/pages/Home";
 import LoginPage from "@/pages/LoginPage";
 import PosPage from "./pages/PosPage";
 import UsersPage from "./pages/UsersPage";
+import InstitutionPage from "./pages/InstitutionPage";
 
 function Router() {
   return (
@@ -18,6 +19,7 @@ function Router() {
       <Route path="/catalogo" component={CatalogPage} />
       <Route path="/pdv" component={PosPage} />
       <Route path="/usuarios" component={UsersPage} />
+      <Route path="/instituicao" component={InstitutionPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>
