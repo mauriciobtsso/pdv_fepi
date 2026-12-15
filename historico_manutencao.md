@@ -1295,3 +1295,13 @@ A tabela de resultados recebeu região de rolagem horizontal nomeada e focável 
 Não foram alteradas regras de estoque, cálculo de disponibilidade, criação, edição, importação ou limpeza de dados. Nenhuma migration ou operação persistente de homologação foi executada neste lote.
 
 Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar catálogo e estoque como revisados. A publicação no Render ainda será acompanhada após o commit.
+
+## 2026-12-15 — Terceiro lote de telas do redesign: PDV e caixa
+
+Foi concluída a modernização visual do PDV e caixa com foco em operação rápida, responsividade e alvos de toque, preservando os fluxos e contratos existentes. A tela passou a usar hierarquia visual mais clara para terminais, sessões, vendas e permissões; o retorno de sessão e o bloqueio por falta de autorização receberam estados mais legíveis; o filtro de terminais recebeu nome acessível; e a tabela de terminais ganhou região de rolagem horizontal nomeada e focável.
+
+Ações de abertura, fechamento, ativação, inativação e heartbeat foram preservadas. Os controles de terminal, busca de produtos, alteração de quantidade, remoção do carrinho, pagamento e confirmação receberam dimensões mais adequadas para toque e teclado. A busca de produtos passou a usar campo de pesquisa semântico, os itens encontrados receberam estados de foco mais claros e o botão de pagamento ganhou hierarquia operacional. Os diálogos de caixa e pagamento receberam rótulos explícitos para campos, controles com alvos maiores e feedback visual de processamento, sem alterar validações de estoque, pagamentos múltiplos, parcelamento, idempotência, comprovante ou pós-venda.
+
+Durante a implementação, o `pnpm check` identificou um fechamento incompleto no novo contêiner responsivo da tabela de terminais. O fechamento foi corrigido imediatamente e o check voltou a passar. Nenhuma regra de negócio, migration, dado persistente ou homologação operacional foi alterada neste lote.
+
+Validações finais: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar PDV e caixa como revisados. A publicação no Render será acompanhada após o commit.
