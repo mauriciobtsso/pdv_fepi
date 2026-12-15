@@ -775,3 +775,16 @@ A tabela `institution_settings` foi criada com 21 colunas, a chave primária `in
 O hash SHA-256 da migration `0009_institution_settings.sql` (`d0fd5d6edef0207eb40a3d637c5a9e113a9529b881d25f19737ec95a574e65c4`) foi registrado em `__drizzle_migrations`. A consulta de validação confirmou a estrutura, os índices, o registro institucional e o registro da migration. `pnpm drizzle-kit check` também retornou `Everything's fine`.
 
 O arquivo temporário de conexão foi protegido e removido após a operação. Nenhuma credencial foi registrada no projeto, no Git, no diário ou na resposta.
+
+## 2026-12-15 — Validação funcional após as migrations 0009 e 0010
+
+No Render (`https://pdv-fepi.onrender.com`), foi feita validação funcional com credenciais inseridas manualmente no navegador, sem registrar a senha:
+
+- O login foi concluído com sucesso e abriu o painel autenticado, exibindo o usuário e o perfil administrador.
+- A rota protegida `/catalogo` abriu corretamente após o login.
+- O logout pelo menu do usuário retornou à tela de login.
+- Após o logout, o acesso direto a `/catalogo` redirecionou novamente para `/login`, confirmando a proteção da rota e a invalidação efetiva da sessão no cliente.
+
+### Próximos testes da etapa
+
+Ainda devem ser homologados o conflito de login em outro dispositivo, encerramento controlado da sessão anterior, heartbeat da sessão de autenticação, sincronização de logout entre abas e comportamento em viewport móvel.
