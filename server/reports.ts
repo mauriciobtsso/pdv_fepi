@@ -1,5 +1,5 @@
 import { and, desc, eq, gte, like, lte, or, sql } from "drizzle-orm";
-import { productAuditLog, productImportReports, products, users } from "../drizzle/schema";
+import { accessAuditLog, cashClosureReports, paymentReversals, posTerminals, productAuditLog, productImportReports, products, saleAdjustments, salePayments, sales, users } from "../drizzle/schema";
 import { getDb } from "./db";
 import { TRPCError } from "@trpc/server";
 
@@ -73,4 +73,49 @@ export async function listProductAudit(input: { page: number; pageSize: number; 
   ]);
   const total = Number(count[0]?.total ?? 0);
   return { items, total, page: input.page, pageSize: input.pageSize, totalPages: Math.max(1, Math.ceil(total / input.pageSize)) };
+}
+
+type OperationalFilter = { from?: Date; to?: Date; operatorId?: number; terminalId?: number };
+function dateFilters(column: any, input: OperationalFilter) {
+  const filters = [];
+  if (input.from) filters.push(gte(column, input.from));
+  if (input.to) filters.push(lte(column, input.to));
+  return filters;
+}
+function sumMoney(values: Array<number | string | null | undefined>) { return values.reduce<number>((sum, value) => sum + Number(value ?? 0), 0); }
+function rounded(value: number) { return Number(value.toFixed(2)); }
+function parseJson(value: string | null) { try { return value ? JSON.parse(value) as Record<string, unknown> : null; } catch { return null; } }
+
+export async function getOperationalReports(input: OperationalFilter) {
+  const db = await requireDb();
+  const salesFilters = [...dateFilters(sales.createdAt, input)];
+  if (input.operatorId) salesFilters.push(eq(sales.operatorId, input.operatorId));
+  if (input.terminalId) salesFilters.push(eq(sales.terminalId, input.terminalId));
+  const saleWhere = salesFilters.length ? and(...salesFilters) : undefined;
+  const adjustmentFilters = [...dateFilters(saleAdjustments.createdAt, input)];
+  if (input.operatorId) adjustmentFilters.push(eq(saleAdjustments.operatorId, input.operatorId));
+  if (input.terminalId) adjustmentFilters.push(eq(sales.terminalId, input.terminalId));
+  const reversalFilters = [...dateFilters(paymentReversals.createdAt, input)];
+  if (input.terminalId) reversalFilters.push(eq(sales.terminalId, input.terminalId));
+  const closureFilters = [...dateFilters(cashClosureReports.createdAt, input)];
+  if (input.terminalId) closureFilters.push(eq(cashClosureReports.terminalId, input.terminalId));
+  const [saleRows, paymentRows, adjustmentRows, reversalRows, closureRows, auditRows, inventoryRows] = await Promise.all([
+    db.select({ id: sales.id, receiptNumber: sales.receiptNumber, total: sales.total, status: sales.status, createdAt: sales.createdAt, operatorId: sales.operatorId, operatorName: users.name, terminalId: sales.terminalId, terminalCode: posTerminals.code }).from(sales).leftJoin(users, eq(users.id, sales.operatorId)).leftJoin(posTerminals, eq(posTerminals.id, sales.terminalId)).where(saleWhere).orderBy(desc(sales.createdAt)).limit(500),
+    db.select({ id: salePayments.id, saleId: salePayments.saleId, method: salePayments.method, amount: salePayments.amount, installments: salePayments.installments, createdAt: salePayments.createdAt, operatorId: sales.operatorId, terminalId: sales.terminalId }).from(salePayments).innerJoin(sales, eq(sales.id, salePayments.saleId)).where(saleWhere).orderBy(desc(salePayments.createdAt)).limit(1000),
+    db.select({ id: saleAdjustments.id, saleId: saleAdjustments.saleId, operation: saleAdjustments.operation, amount: saleAdjustments.amount, reason: saleAdjustments.reason, createdAt: saleAdjustments.createdAt, operatorId: saleAdjustments.operatorId, operatorName: users.name }).from(saleAdjustments).innerJoin(sales, eq(sales.id, saleAdjustments.saleId)).leftJoin(users, eq(users.id, saleAdjustments.operatorId)).where(adjustmentFilters.length ? and(...adjustmentFilters) : undefined).orderBy(desc(saleAdjustments.createdAt)).limit(500),
+    db.select({ id: paymentReversals.id, paymentId: paymentReversals.paymentId, amount: paymentReversals.amount, status: paymentReversals.status, reason: paymentReversals.reason, createdAt: paymentReversals.createdAt, saleId: sales.id, operatorId: sales.operatorId }).from(paymentReversals).innerJoin(salePayments, eq(salePayments.id, paymentReversals.paymentId)).innerJoin(sales, eq(sales.id, salePayments.saleId)).where(reversalFilters.length ? and(...reversalFilters) : undefined).orderBy(desc(paymentReversals.createdAt)).limit(500),
+    db.select({ id: cashClosureReports.id, cashSessionId: cashClosureReports.cashSessionId, terminalId: cashClosureReports.terminalId, closedBy: cashClosureReports.closedBy, expectedTotal: cashClosureReports.expectedTotal, countedTotal: cashClosureReports.countedTotal, differenceTotal: cashClosureReports.differenceTotal, createdAt: cashClosureReports.createdAt, operatorName: users.name, terminalCode: posTerminals.code }).from(cashClosureReports).leftJoin(users, eq(users.id, cashClosureReports.closedBy)).leftJoin(posTerminals, eq(posTerminals.id, cashClosureReports.terminalId)).where(closureFilters.length ? and(...closureFilters) : undefined).orderBy(desc(cashClosureReports.createdAt)).limit(500),
+    db.select({ id: accessAuditLog.id, action: accessAuditLog.action, success: accessAuditLog.success, details: accessAuditLog.details, userId: accessAuditLog.userId, userName: users.name, createdAt: accessAuditLog.createdAt }).from(accessAuditLog).leftJoin(users, eq(users.id, accessAuditLog.userId)).where(and(like(accessAuditLog.action, "pos.%"), ...dateFilters(accessAuditLog.createdAt, input), ...(input.operatorId ? [eq(accessAuditLog.userId, input.operatorId)] : []))).orderBy(desc(accessAuditLog.createdAt)).limit(500),
+    db.select({ id: productAuditLog.id, productId: productAuditLog.productId, productTitle: products.title, action: productAuditLog.action, beforeData: productAuditLog.beforeData, afterData: productAuditLog.afterData, actorId: productAuditLog.actorId, actorName: users.name, createdAt: productAuditLog.createdAt }).from(productAuditLog).leftJoin(products, eq(products.id, productAuditLog.productId)).leftJoin(users, eq(users.id, productAuditLog.actorId)).where(and(...dateFilters(productAuditLog.createdAt, input), ...(input.operatorId ? [eq(productAuditLog.actorId, input.operatorId)] : []))).orderBy(desc(productAuditLog.createdAt)).limit(500),
+  ]);
+
+  const saleTotal = sumMoney(saleRows.map(row => row.total));
+  const netSaleTotal = sumMoney(saleRows.filter(row => row.status !== "cancelled").map(row => row.total));
+  const salesByOperator = Object.values(saleRows.reduce<Record<string, { operatorId: number; operatorName: string | null; count: number; total: number }>>((acc, row) => { const key = String(row.operatorId); const item = acc[key] ?? { operatorId: row.operatorId, operatorName: row.operatorName, count: 0, total: 0 }; item.count += 1; item.total += Number(row.total); acc[key] = item; return acc; }, {})).map(row => ({ ...row, total: rounded(row.total) })).sort((a, b) => b.total - a.total);
+  const salesByTerminal = Object.values(saleRows.reduce<Record<string, { terminalId: number; terminalCode: string | null; count: number; total: number }>>((acc, row) => { const key = String(row.terminalId); const item = acc[key] ?? { terminalId: row.terminalId, terminalCode: row.terminalCode, count: 0, total: 0 }; item.count += 1; item.total += Number(row.total); acc[key] = item; return acc; }, {})).map(row => ({ ...row, total: rounded(row.total) })).sort((a, b) => b.total - a.total);
+  const paymentsByMethod = Object.values(paymentRows.reduce<Record<string, { method: string; count: number; total: number }>>((acc, row) => { const item = acc[row.method] ?? { method: row.method, count: 0, total: 0 }; item.count += 1; item.total += Number(row.amount); acc[row.method] = item; return acc; }, {})).map(row => ({ ...row, total: rounded(row.total) })).sort((a, b) => b.total - a.total);
+  const installmentSummary = Object.values(paymentRows.filter(row => row.method === "credit").reduce<Record<string, { installments: number; count: number; total: number }>>((acc, row) => { const key = String(row.installments); const item = acc[key] ?? { installments: row.installments, count: 0, total: 0 }; item.count += 1; item.total += Number(row.amount); acc[key] = item; return acc; }, {})).map(row => ({ ...row, total: rounded(row.total) })).sort((a, b) => a.installments - b.installments);
+  const adjustmentsByOperation = Object.values(adjustmentRows.reduce<Record<string, { operation: string; count: number; total: number }>>((acc, row) => { const item = acc[row.operation] ?? { operation: row.operation, count: 0, total: 0 }; item.count += 1; item.total += Number(row.amount); acc[row.operation] = item; return acc; }, {})).map(row => ({ ...row, total: rounded(row.total) }));
+  const inventoryReversals = inventoryRows.filter(row => { const before = parseJson(row.beforeData); const after = parseJson(row.afterData); return before?.stockTotal !== after?.stockTotal || before?.stockReserved !== after?.stockReserved || before?.stockConsigned !== after?.stockConsigned; }).map(row => ({ ...row, beforeData: undefined, afterData: undefined }));
+  return { filters: input, summary: { salesCount: saleRows.length, salesTotal: rounded(saleTotal), netSalesTotal: rounded(netSaleTotal), paymentTotal: rounded(sumMoney(paymentRows.map(row => row.amount))), closureCount: closureRows.length, differenceTotal: rounded(sumMoney(closureRows.map(row => row.differenceTotal))), adjustmentCount: adjustmentRows.length, reversalCount: reversalRows.length, inventoryReversalCount: inventoryReversals.length, auditCount: auditRows.length }, sales: saleRows, salesByOperator, salesByTerminal, closures: closureRows, paymentsByMethod, installments: installmentSummary, adjustments: adjustmentRows, adjustmentsByOperation, reversals: reversalRows, inventoryReversals, audit: auditRows };
 }

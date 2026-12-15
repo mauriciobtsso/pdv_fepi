@@ -10,7 +10,7 @@ import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
 import { deleteInstitution, getInstitution, lookupCep, lookupCnpj, saveInstitution } from "./institution";
 import { importProducts } from "./productImport";
-import { listImportReports, listProductAudit } from "./reports";
+import { getOperationalReports, listImportReports, listProductAudit } from "./reports";
 import { parse as parseCookieHeader } from "cookie";
 import { getSessionKeyFromToken } from "./_core/localAuth";
 import { getActiveAuthSession, touchAuthSession, revokeAuthSession } from "./authSessions";
@@ -109,6 +109,7 @@ export const appRouter = router({
   reports: router({
     imports: permissionProcedureAny("catalog.read", "catalog.write").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(20), sourceName: z.string().max(255).optional() })).query(({ input }) => listImportReports(input)),
     productAudit: permissionProcedureAny("catalog.read", "catalog.write").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(20), productId: z.number().int().positive().optional(), action: z.enum(["all", "created", "updated", "deleted"]).default("all"), actorId: z.number().int().positive().optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() })).query(({ input }) => listProductAudit({ ...input, from: input.from ? new Date(input.from) : undefined, to: input.to ? new Date(input.to) : undefined })),
+    operational: permissionProcedureAny("pos.sell", "pos.cash.open", "pos.audit", "catalog.read").input(z.object({ from: z.string().datetime().optional(), to: z.string().datetime().optional(), operatorId: z.number().int().positive().optional(), terminalId: z.number().int().positive().optional() })).query(({ input }) => getOperationalReports({ ...input, from: input.from ? new Date(input.from) : undefined, to: input.to ? new Date(input.to) : undefined })),
   }),
 
   institution: router({

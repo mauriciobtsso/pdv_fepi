@@ -1076,3 +1076,43 @@ Nenhum produto, venda, ajuste ou estoque foi alterado nesta homologação; o tes
 ### Estado da etapa
 
 A migration 0015 está aplicada no TiDB real e a persistência do fechamento, relatório, diferença e auditoria foi homologada com sucesso no ambiente publicado. A próxima etapa é repetir, se necessário, um fechamento com vendas e múltiplos meios de pagamento em uma janela de homologação autorizada, ou avançar para melhorias operacionais do relatório.
+
+
+## 2026-12-15 — Início da camada de relatórios operacionais — etapa 5
+
+A etapa 4 foi temporariamente pulada conforme decisão do projeto. Foi iniciada a camada de relatórios operacionais sem nova migration de banco, reutilizando as tabelas persistentes de vendas, pagamentos, parcelamentos, fechamentos, ajustes, reversões, auditoria do PDV e auditoria de produtos.
+
+### Backend e consulta consolidada
+
+Foi criada a procedure protegida `reports.operational`, com filtros opcionais de período, operador e terminal. A consulta consolida:
+
+- Vendas por período, operador e terminal.
+- Total bruto e total líquido de vendas.
+- Fechamentos, valores esperados, contados e divergências.
+- Vendas por forma de pagamento.
+- Parcelamentos de crédito.
+- Cancelamentos, estornos, trocas e devoluções.
+- Reversões financeiras.
+- Alterações de estoque identificadas pela comparação dos snapshots de auditoria de produtos.
+- Auditoria completa dos eventos `pos.*`.
+
+A consulta limita os conjuntos retornados para proteger a operação e aplica o filtro de terminal também aos ajustes e reversões financeiras.
+
+### Interface
+
+A tela `/relatorios` foi ampliada para um painel operacional com filtros de data, operador e terminal, cartões-resumo e tabelas para cada categoria. O relatório anterior de importações permanece preservado no backend e a navegação existente foi mantida.
+
+### Validações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- Consulta real pelo serviço contra o TiDB: aprovada sem alteração de dados.
+- Consulta filtrada pelo terminal ID `1` e pelo dia da homologação: retornou 2 vendas, total bruto de `R$ 746,00`, pagamentos em 2 meios, 1 fechamento, divergência acumulada de `-R$ 1,25`, 8 ajustes, 9 reversões financeiras e 23 eventos de auditoria do PDV.
+
+A implementação ainda precisa ser publicada no ambiente Render para disponibilizar a nova tela. Nenhuma nova migration foi gerada ou aplicada nesta etapa.
+
+### Próxima etapa
+
+Publicar a camada de relatórios operacionais e homologar a consulta pela interface com filtros de período, operador e terminal. Depois, retomar a etapa 4 ou evoluir exportação, paginação e relatórios financeiros detalhados conforme prioridade operacional.
