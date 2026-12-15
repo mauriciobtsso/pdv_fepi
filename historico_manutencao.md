@@ -880,3 +880,41 @@ O produto de homologação permanece no catálogo para permitir inspeção e lim
 ### Estado da etapa 2
 
 Cadastro e edição persistentes foram homologados. A auditoria de backend foi confirmada por leitura direta, mas sua consulta pela interface está pendente. O relatório de divergências e o visualizador de auditoria permanecem como próximos itens de desenvolvimento.
+
+
+## 2026-12-15 — Relatórios persistentes, auditoria publicada e limpeza controlada
+
+Foi implementada a etapa prioritária de governança do catálogo e estoque, preservando integralmente as entradas anteriores deste diário.
+
+### Implementação
+
+- Criada a tabela `product_import_reports` para persistir cada importação MarketUP com ator, arquivo de origem, data, totais de criados, atualizados, ignorados e erros, além dos detalhes serializados das linhas divergentes.
+- O importador `server/productImport.ts` agora grava o relatório e retorna `reportId`; a interface envia o nome do arquivo de origem sem armazenar credenciais.
+- Criadas procedures tRPC autenticadas `reports.imports` e `reports.productAudit`, protegidas por `catalog.read`/`catalog.write`, com paginação e filtros de relatório, produto, ação e ator.
+- Publicadas as rotas `/relatorios` e `/auditoria-produtos`, com telas para consulta do histórico de divergências e da auditoria de alterações, incluindo visualização dos estados anterior e posterior em JSON.
+- O menu lateral deixou de marcar Relatórios como “EM BREVE” e passou a oferecer também Auditoria do catálogo.
+- Criada a procedure administrativa `catalog.cleanupHomologation`, com validação rígida do ID `30001`, confirmação do título esperado e auditoria antes da exclusão.
+
+### Migrations e compatibilidade TiDB
+
+- Versionada a migration `0011_product_import_reports` para a tabela de relatórios e a nova ação de auditoria.
+- As tentativas de ampliar o enum `product_audit_log.action` foram registradas em `0012_product_audit_deleted` e `0013_product_audit_action_text`. O TiDB confirmou que o `ALTER` de enum era aceito pelo executor, mas não alterava o tipo físico. Foi aplicada uma alteração controlada equivalente diretamente no TiDB, convertendo a coluna para `varchar(20)`, compatível com os valores existentes e com `deleted`.
+- As migrations 0011, 0012 e 0013 foram aplicadas no TiDB real autorizado. Nenhuma operação de `db:push`, reset, drop ou exclusão genérica foi utilizada.
+
+### Limpeza homologada
+
+A rotina segura encontrou somente o produto de homologação ID `30001`, com título `HOMOLOGAÇÃO FEPI - Produto de teste editado`, registrou sua exclusão na auditoria e removeu-o. A consulta posterior confirmou `after: []` para o ID 30001 e o catálogo permaneceu com `2.370` produtos, sem alvo adicional.
+
+### Testes e validações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 6 arquivos e 23 testes; incluído teste de prevenção de exclusão para IDs diferentes de 30001.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de chunk maior que 500 kB.
+- `pnpm drizzle-kit check`: aprovado com conexão temporária protegida.
+- `git diff --check`: aprovado.
+
+### Limitações e próximos passos
+
+A persistência e as consultas foram validadas localmente e no TiDB; ainda é necessária a homologação visual no Render das rotas `/relatorios` e `/auditoria-produtos`, da ausência do produto 30001 no catálogo publicado e da ausência de regressões no catálogo/estoque. Não havia uma planilha MarketUP real disponível para homologar uma nova importação controlada; portanto, o relatório persistente foi implementado, mas uma execução de importação com divergências reais continua pendente.
+
+**Observação permanente:** `historico_manutencao.md` é o diário oficial da estrutura, manutenção, decisões, testes, limitações e próximos passos. Nenhuma IA deve apagá-lo, substituí-lo, resumir seu conteúdo ou reordenar entradas; novas informações devem ser acrescentadas ao final.

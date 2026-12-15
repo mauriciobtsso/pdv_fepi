@@ -1,6 +1,7 @@
 import { and, eq, or } from "drizzle-orm";
 import { productAuditLog, products } from "../drizzle/schema";
 import { getDb } from "./db";
+import { persistImportReport } from "./reports";
 
 export type ProductImportRow = {
   barcode?: unknown; title?: unknown; acquisitionCost?: unknown; salePrice?: unknown; stockTotal?: unknown;
@@ -11,7 +12,7 @@ function text(value: unknown): string | null { const result = String(value ?? ""
 function number(value: unknown, fallback = 0): number { const parsed = typeof value === "number" ? value : Number(String(value ?? "").replace(",", ".")); return Number.isFinite(parsed) ? parsed : fallback; }
 function code(value: unknown): string | null { const result = text(value)?.replace(/\s+/g, "") ?? null; return result || null; }
 
-export async function importProducts(rows: ProductImportRow[], actorId: number) {
+export async function importProducts(rows: ProductImportRow[], actorId: number, sourceName?: string | null) {
   const db = await getDb();
   if (!db) throw new Error("Banco de dados indisponível.");
   const report = { created: 0, updated: 0, ignored: 0, errors: [] as Array<{ row: number; message: string }> };
@@ -40,5 +41,6 @@ export async function importProducts(rows: ProductImportRow[], actorId: number) 
       report.errors.push({ row: index + 2, message: error instanceof Error ? error.message : "Erro de importação." });
     }
   }
-  return report;
+  const reportId = await persistImportReport({ ...report, actorId, sourceName });
+  return { ...report, reportId };
 }

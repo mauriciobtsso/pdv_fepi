@@ -229,7 +229,7 @@ export const productAuditLog = mysqlTable(
     id: int("id").autoincrement().primaryKey(),
     productId: int("productId").notNull(),
     actorId: int("actorId").notNull(),
-    action: mysqlEnum("action", ["created", "updated"]).notNull(),
+    action: varchar("action", { length: 20 }).notNull(),
     beforeData: text("beforeData"),
     afterData: text("afterData").notNull(),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
@@ -238,6 +238,22 @@ export const productAuditLog = mysqlTable(
     index("product_audit_product_idx").on(table.productId),
     index("product_audit_actor_idx").on(table.actorId),
   ],
+);
+
+export const productImportReports = mysqlTable(
+  "product_import_reports",
+  {
+    id: int("id").autoincrement().primaryKey(),
+    actorId: int("actorId").notNull(),
+    sourceName: varchar("sourceName", { length: 255 }),
+    createdCount: int("createdCount").default(0).notNull(),
+    updatedCount: int("updatedCount").default(0).notNull(),
+    ignoredCount: int("ignoredCount").default(0).notNull(),
+    errorCount: int("errorCount").default(0).notNull(),
+    details: text("details").notNull(),
+    createdAt: timestamp("createdAt").defaultNow().notNull(),
+  },
+  table => [index("product_import_reports_actor_idx").on(table.actorId), index("product_import_reports_created_idx").on(table.createdAt)],
 );
 
 export const institutionSettings = mysqlTable("institution_settings", {

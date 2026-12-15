@@ -20,18 +20,19 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
-import { BarChart3, BookOpen, Building2, CircleDollarSign, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
+import { BarChart3, BookOpen, Building2, CircleDollarSign, ClipboardList, LayoutDashboard, LogOut, PanelLeft, Users } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from './DashboardLayoutSkeleton';
 import LoginPage from "@/pages/LoginPage";
 import { Button } from "./ui/button";
 
-const menuItems = [
+const menuItems: Array<{ icon: typeof LayoutDashboard; label: string; path: string; soon?: boolean }> = [
   { icon: LayoutDashboard, label: "Visão geral", path: "/" },
   { icon: BookOpen, label: "Catálogo e estoque", path: "/catalogo" },
   { icon: CircleDollarSign, label: "PDV e caixa", path: "/pdv" },
-  { icon: BarChart3, label: "Relatórios", path: "/", soon: true },
+  { icon: BarChart3, label: "Relatórios", path: "/relatorios" },
+  { icon: ClipboardList, label: "Auditoria do catálogo", path: "/auditoria-produtos" },
   { icon: Users, label: "Usuários e perfis", path: "/usuarios" },
   { icon: Building2, label: "Instituição", path: "/instituicao" },
 ];

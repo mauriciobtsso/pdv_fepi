@@ -2,7 +2,7 @@ import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
 import { adminProcedure, permissionProcedure, permissionProcedureAny, protectedProcedure, publicProcedure, router } from "./_core/trpc";
-import { createProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
+import { createProduct, deleteHomologationProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
 import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
 import { closeCash, createTerminal, heartbeatCash, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { createSale, getSaleReceipt, listRecentSales } from "./sales";
@@ -10,6 +10,7 @@ import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
 import { deleteInstitution, getInstitution, lookupCep, lookupCnpj, saveInstitution } from "./institution";
 import { importProducts } from "./productImport";
+import { listImportReports, listProductAudit } from "./reports";
 import { parse as parseCookieHeader } from "cookie";
 import { getSessionKeyFromToken } from "./_core/localAuth";
 import { getActiveAuthSession, touchAuthSession, revokeAuthSession } from "./authSessions";
@@ -45,6 +46,7 @@ const listInput = z.object({
 });
 
 const productImportInput = z.object({
+  sourceName: z.string().max(255).optional().nullable(),
   rows: z.array(z.object({ barcode: z.unknown().optional(), title: z.unknown().optional(), acquisitionCost: z.unknown().optional(), salePrice: z.unknown().optional(), stockTotal: z.unknown().optional(), publisher: z.unknown().optional(), category: z.unknown().optional(), origin: z.unknown().optional(), sku: z.unknown().optional(), ean: z.unknown().optional(), isbn: z.unknown().optional(), availability: z.unknown().optional() })).min(1).max(5000),
 });
 
@@ -100,7 +102,13 @@ export const appRouter = router({
     list: permissionProcedure("catalog.read").input(listInput).query(({ input }) => listProducts(input)),
     create: permissionProcedure("catalog.write").input(productInput).mutation(({ input, ctx }) => createProduct(input, ctx.user.id)),
     update: permissionProcedure("catalog.write").input(productInput.extend({ id: z.number().int().positive() })).mutation(({ input, ctx }) => updateProduct(input, ctx.user.id)),
-    import: permissionProcedure("catalog.write").input(productImportInput).mutation(({ input, ctx }) => importProducts(input.rows, ctx.user.id)),
+    import: permissionProcedure("catalog.write").input(productImportInput).mutation(({ input, ctx }) => importProducts(input.rows, ctx.user.id, input.sourceName)),
+    cleanupHomologation: adminProcedure.input(z.object({ productId: z.literal(30001) })).mutation(({ input, ctx }) => deleteHomologationProduct(input.productId, ctx.user.id)),
+  }),
+
+  reports: router({
+    imports: permissionProcedureAny("catalog.read", "catalog.write").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(20), sourceName: z.string().max(255).optional() })).query(({ input }) => listImportReports(input)),
+    productAudit: permissionProcedureAny("catalog.read", "catalog.write").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(20), productId: z.number().int().positive().optional(), action: z.enum(["all", "created", "updated", "deleted"]).default("all"), actorId: z.number().int().positive().optional(), from: z.string().datetime().optional(), to: z.string().datetime().optional() })).query(({ input }) => listProductAudit({ ...input, from: input.from ? new Date(input.from) : undefined, to: input.to ? new Date(input.to) : undefined })),
   }),
 
   institution: router({

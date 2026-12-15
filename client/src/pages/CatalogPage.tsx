@@ -125,7 +125,7 @@ export default function CatalogPage() {
         barcode: row["Código de Barras"], title: row["Descrição"], acquisitionCost: row["Preço de Custo"], salePrice: row["Preço Venda Varejo"], stockTotal: row["Quantidade em Estoque"], publisher: row["Marca"], category: row["Categoria do Produto"], origin: "MarketUP", sku: row["Código Interno"], availability: String(row["Ativo"]).toLowerCase() === "não" ? "inactive" : "available",
       }));
       if (!rows.length) throw new Error("A planilha não possui linhas de produtos.");
-      importMutation.mutate({ rows });
+      importMutation.mutate({ rows, sourceName: file.name });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível ler a planilha.");
     }

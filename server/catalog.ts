@@ -241,3 +241,27 @@ export async function updateProduct(input: Parameters<typeof buildValues>[0] & {
     throw error;
   }
 }
+
+export async function deleteHomologationProduct(productId: number, actorId: number) {
+  if (productId !== 30001) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "A limpeza controlada aceita exclusivamente o produto de homologação ID 30001." });
+  }
+  const db = await getDb();
+  if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
+  const current = await db.select().from(products).where(eq(products.id, 30001)).limit(1);
+  if (!current[0]) return { deleted: false, productId: 30001 };
+  if (!current[0].title.startsWith("HOMOLOGAÇÃO FEPI - Produto de teste")) {
+    throw new TRPCError({ code: "CONFLICT", message: "O ID 30001 não corresponde ao produto de homologação esperado; limpeza interrompida." });
+  }
+  await db.transaction(async tx => {
+    await tx.delete(products).where(eq(products.id, 30001));
+    await tx.insert(productAuditLog).values({
+      productId: 30001,
+      actorId,
+      action: "deleted",
+      beforeData: productSnapshot(current[0]),
+      afterData: JSON.stringify({ deleted: true, productId: 30001 }),
+    });
+  });
+  return { deleted: true, productId: 30001 };
+}
