@@ -10,7 +10,7 @@ Ainda não há integração financeira externa, MarketUP, Google Drive, login po
 
 ## Arquivos de referência
 
-`architecture.md` registra a arquitetura e o design. `requirements.md` registra os requisitos por fase. `historico_manutencao.md` registra pedidos, ações, testes e riscos. `drizzle/schema.ts` contém o modelo persistente. `server/catalog.ts` contém as regras do catálogo. `server/users.ts` contém as regras de acesso. `server/routers.ts` contém o contrato da API. `client/src/pages/CatalogPage.tsx` e `client/src/pages/UsersPage.tsx` contêm as telas funcionais.
+`architecture.md` registra a arquitetura e o design. `requirements.md` registra os requisitos por fase. `historico_manutencao.md` registra pedidos, ações, testes e riscos. `docs/perfil-gratuito.md` descreve o perfil Render Free + banco MySQL-compatible e suas limitações. `.env.example` lista o contrato de ambiente sem valores reais. `drizzle/schema.ts` contém o modelo persistente. `server/catalog.ts` contém as regras do catálogo. `server/users.ts` contém as regras de acesso. `server/routers.ts` contém o contrato da API. `client/src/pages/CatalogPage.tsx` e `client/src/pages/UsersPage.tsx` contêm as telas funcionais.
 
 ## Como executar
 
@@ -24,25 +24,33 @@ pnpm build
 pnpm dev
 ```
 
-O comando `pnpm dev` usa as variáveis fornecidas pelo ambiente do projeto. A aplicação abre na porta definida pelo runtime.
+O comando `pnpm dev` usa as variáveis fornecidas pelo ambiente do projeto. A aplicação abre na porta definida pelo runtime. Consulte `.env.example` para os nomes das variáveis, sem inserir segredos no repositório.
 
 ## Banco
 
-O banco usa `DATABASE_URL`. Para gerar e aplicar uma migração:
+O banco usa `DATABASE_URL` e a implementação atual é MySQL-compatible, usando `mysql2` e Drizzle com dialeto MySQL.
+
+Para desenvolvimento controlado:
 
 ```bash
 pnpm db:push
 ```
 
-Não copie um arquivo de banco ativo. O banco transacional deve permanecer no servidor.
+Para um ambiente hospedado, use migrations versionadas:
+
+```bash
+DATABASE_URL='URL_REAL_DO_MYSQL' pnpm db:migrate
+```
+
+Não use `pnpm db:push` em produção. Não copie um arquivo de banco ativo; o banco transacional deve permanecer no servidor. Neon/PostgreSQL não pode ser usado diretamente sem uma migração técnica autorizada de driver, dialeto, schema e migrations.
 
 ## Deploy no Render
 
-O repositório inclui `render.yaml` para criar um Web Service Docker gratuito a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e está configurado para a região Virginia e plano Free. O serviço gratuito pode dormir após 15 minutos sem tráfego e não é indicado para produção.
+O repositório inclui `render.yaml` para criar um Web Service Docker gratuito a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e está configurado para a região Virginia e plano Free. O serviço gratuito pode dormir após períodos sem tráfego e não é indicado isoladamente para produção crítica.
 
 No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o Blueprint. Preencha manualmente todas as variáveis marcadas com `sync: false`, especialmente `DATABASE_URL`, `MANUS_JWT_SECRET`, `MANUS_PROJECT_ID` e `MANUS_OAUTH_API_URL`. Não coloque esses valores no Git nem no `render.yaml`.
 
-O plano Free não oferece pre-deploy, shell ou jobs one-off. Por isso, execute as migrações manualmente a partir de um ambiente seguro que tenha acesso ao banco: `DATABASE_URL="..." pnpm db:migrate`. Não use `pnpm db:push` em produção. Antes do primeiro deploy e de cada mudança de schema, valide a origem do banco, faça backup e confirme as URLs de OAuth e os domínios autorizados. O Render Free hospeda apenas o serviço web; o MySQL existente deve permanecer em um provedor acessível, e sua gratuidade precisa ser confirmada separadamente.
+O plano Free não oferece pre-deploy, shell ou jobs one-off. Por isso, execute as migrations manualmente a partir de um ambiente seguro que tenha acesso ao banco. O Render Free hospeda apenas o serviço web; o banco deve permanecer em um provedor MySQL/MariaDB ou MySQL-compatible acessível, e sua gratuidade precisa ser confirmada separadamente. Consulte `docs/perfil-gratuito.md` para o checklist completo.
 
 ## Segurança
 
@@ -50,4 +58,4 @@ Não use `/admin`. Não coloque credenciais no código. Não publique dados inst
 
 ## Próxima etapa sugerida
 
-Após o reforço da matriz fina de permissões, o próximo passo é definir responsáveis e políticas de acesso e, na sequência, configurar um provedor financeiro autorizado para concluir reversões externas. Depois entram relatórios e integrações verificadas. A matriz está em `requirements.md`.
+Confirmar o provedor MySQL-compatible gratuito, executar a validação das migrations em uma base de teste e obter as configurações OAuth institucionais para o domínio do Render. Depois entram relatórios e integrações verificadas.

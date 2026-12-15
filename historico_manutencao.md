@@ -58,3 +58,35 @@ Preparar o projeto para hospedagem gratuita no Render, sem criar recursos pagos.
 ### Próximo passo prioritário
 
 Criar o Web Service Free no Render, preencher as variáveis de ambiente e fazer um deploy de homologação. Depois, executar `pnpm db:migrate` manualmente apenas quando houver migração pendente, antes de ativar código que dependa dela.
+
+## 2026-12-15 — Preparação para ferramentas gratuitas compatíveis
+
+### Pedido
+
+Preparar o projeto para utilização de ferramentas gratuitas e totalmente compatíveis, sem inventar credenciais nem migrar o banco para PostgreSQL sem autorização.
+
+### Ações
+
+- Criei `.env.example` com o contrato de ambiente, sem valores reais.
+- Criei `docs/perfil-gratuito.md` com o perfil Render Free + banco MySQL-compatible, checklist de TLS, acesso externo, backup, migrations e OAuth.
+- Mantive Drizzle, `mysql2`, dialeto MySQL e migrations existentes.
+- Documentei que Neon/PostgreSQL não é compatível diretamente com a implementação atual.
+- Documentei que Render Free hospeda somente o serviço web e que a base deve ficar em provedor MySQL/MariaDB ou MySQL-compatible externo.
+- Separei as variáveis obrigatórias do OAuth das APIs Manus usadas por módulos específicos, sem substituir integrações institucionais por APIs fictícias.
+- Mantive `OWNER_OPEN_ID` opcional e sem valor inventado.
+
+### Testes e evidências
+
+- Conferi os usos de `MANUS_API_URL` e `MANUS_API_KEY` no runtime; eles são acionados por storage, imagem, LLM, mapas, notificações, voz e heartbeat externo.
+- A configuração do Render Free continuou sem pre-deploy e sem recursos pagos.
+- Ainda devem ser executados `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check` antes do commit.
+
+### Limitações e riscos
+
+- O login atual depende do OAuth institucional Manus e exige valores autorizados; eles não podem ser gerados localmente.
+- O banco gratuito MySQL-compatible ainda precisa ser escolhido, criado e validado pelo responsável, com backup e política de retenção conhecidos.
+- A cota gratuita do provedor de banco deve ser confirmada separadamente e não é tratada como garantia de produção crítica.
+
+### Próximo passo prioritário
+
+Validar uma instância MySQL-compatible gratuita em ambiente de homologação, aplicar as migrations a partir de ambiente seguro e somente depois configurar o domínio OAuth do Render.
