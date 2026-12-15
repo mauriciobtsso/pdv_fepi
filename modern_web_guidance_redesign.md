@@ -42,8 +42,8 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 
 ### Telas
 
-- [ ] Revisar login.
-- [ ] Revisar visão geral.
+- [x] Revisar login.
+- [x] Revisar visão geral.
 - [ ] Revisar catálogo e estoque.
 - [ ] Revisar PDV e caixa, priorizando alvos de toque e densidade operacional.
 - [ ] Revisar relatórios e tabelas responsivas.

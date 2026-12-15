@@ -15,23 +15,26 @@ export default function Home() {
 
   return (
     <DashboardLayout>
-      <div className="mx-auto max-w-[1440px] space-y-8">
+      <div className="mx-auto max-w-[1440px] space-y-8" aria-busy={statsQuery.isLoading}>
         <header className="relative overflow-hidden rounded-[28px] bg-[#17342d] px-6 py-8 text-white shadow-[0_20px_50px_rgba(23,52,45,0.18)] sm:px-10 sm:py-10">
           <div className="absolute -right-16 -top-20 size-64 rounded-full border-[28px] border-[#d6aa4a]/20" />
           <div className="absolute -bottom-24 right-24 size-48 rounded-full border-[18px] border-[#7fae8c]/20" />
           <div className="relative max-w-3xl">
             <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#d6aa4a]">FEPI · Livraria Ramiro Gama</p>
-            <h1 className="mt-4 font-serif text-3xl font-semibold leading-tight sm:text-5xl">Operação clara para um acervo que circula.</h1>
+            <h1 className="mt-4 max-w-4xl font-serif text-3xl font-semibold leading-tight [text-wrap:balance] sm:text-5xl">Operação clara para um acervo que circula.</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[#d6e7df] sm:text-base">A base do ERP está pronta. Começamos pelo catálogo e pelo estoque central, com acesso protegido, busca sob demanda e registro das alterações.</p>
             <div className="mt-7 flex flex-wrap gap-3"><Button className="bg-[#d6aa4a] text-[#17342d] hover:bg-[#e3bd67]" onClick={() => setLocation("/catalogo")}><BookOpen className="size-4" />Abrir catálogo<ArrowRight className="size-4" /></Button><span className="inline-flex items-center gap-2 rounded-md border border-white/15 px-4 text-sm text-[#d6e7df]"><ShieldCheck className="size-4 text-[#9dccaa]" />Sessão protegida</span></div>
           </div>
         </header>
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <MetricCard label="Produtos cadastrados" value={number.format(stats.totalProducts)} caption="itens no catálogo" icon={BookOpen} tone="green" />
-          <MetricCard label="Unidades em estoque" value={number.format(stats.totalStock)} caption="estoque total" icon={Boxes} tone="gold" />
-          <MetricCard label="Disponíveis para venda" value={number.format(stats.availableStock)} caption="após reservas e consignações" icon={CircleDollarSign} tone="blue" />
-          <MetricCard label="Em consignação" value={number.format(stats.consignedStock)} caption="fora do balcão" icon={Users} tone="violet" />
+        <section aria-labelledby="resumo-operacional" className="space-y-3">
+          <h2 id="resumo-operacional" className="text-sm font-semibold text-foreground">Resumo operacional</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <MetricCard label="Produtos cadastrados" value={statsQuery.isLoading ? "—" : number.format(stats.totalProducts)} caption="itens no catálogo" icon={BookOpen} tone="green" />
+            <MetricCard label="Unidades em estoque" value={statsQuery.isLoading ? "—" : number.format(stats.totalStock)} caption="estoque total" icon={Boxes} tone="gold" />
+            <MetricCard label="Disponíveis para venda" value={statsQuery.isLoading ? "—" : number.format(stats.availableStock)} caption="após reservas e consignações" icon={CircleDollarSign} tone="blue" />
+            <MetricCard label="Em consignação" value={statsQuery.isLoading ? "—" : number.format(stats.consignedStock)} caption="fora do balcão" icon={Users} tone="violet" />
+          </div>
         </section>
 
         <div className="grid gap-6 xl:grid-cols-[1.4fr_0.9fr]">

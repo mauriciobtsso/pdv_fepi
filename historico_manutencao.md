@@ -1273,3 +1273,15 @@ O plano vivo está em `modern_web_guidance_redesign.md`. A próxima frente é re
 O shell autenticado foi refinado sem alteração da árvore de rotas: o item ativo agora expõe `aria-current="page"`, o título da rota móvel tem atualização anunciável e o cabeçalho móvel usa altura mínima e safe areas, evitando cortes em dispositivos com recortes ou barras do sistema. O skip link e o landmark principal permanecem ativos.
 
 As validações permaneceram aprovadas: `pnpm check`, 35 testes, `pnpm build` e `git diff --check`. A implementação visual continua em lotes para reduzir risco e manter cada avanço verificável.
+
+## 2026-12-15 — Primeiro lote de telas do redesign: login e visão geral
+
+Foi concluído o primeiro lote de revisão das telas individuais, sem alteração de contratos tRPC, regras de negócio, autenticação, dados persistentes ou rotas. A tela de login recebeu composição responsiva com painel institucional em telas amplas, identidade visual FEPI, hierarquia tipográfica, foco inicial no e-mail, mensagens de erro e conflito com ícones e estados de carregamento acessíveis. O fluxo de encerramento controlado da sessão anterior e entrada foi preservado.
+
+A visão geral recebeu seção semântica de resumo operacional, estado de carregamento que evita apresentar zeros durante a consulta de estatísticas e quebra equilibrada do título em telas estreitas. Os cartões, atalhos, consulta do usuário autenticado e roadmap operacional foram mantidos funcionalmente equivalentes.
+
+Validações locais do lote: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo já conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar login e visão geral como revisados. Ainda não houve publicação no Render deste lote.
+
+## 2026-12-15 — Resultado recebido da homologação controlada de fechamento
+
+Foi recebido o resultado de uma execução controlada no ambiente publicado, sem credenciais ou connection strings registradas. O terminal de homologação foi reativado temporariamente, um caixa foi aberto com `R$ 100,00`, encerrado com `R$ 98,75` em dinheiro e o terminal foi restaurado para o estado inativo. O fechamento gerou diferença de `-R$ 1,25`; a consulta do relatório de fechamento confirmou a mesma diferença. A operação não alterou produtos reais nem deixou terminal ou caixa de homologação ativo.
