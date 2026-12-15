@@ -1245,3 +1245,11 @@ Após o deploy, `/relatorios` foi reaberta na sessão autenticada e carregou sem
 A consulta publicada manteve os filtros de período, operador e terminal e não realizou qualquer alteração persistente. Não houve migration, limpeza de dados, alteração de estoque, venda, caixa, terminal ou registro financeiro.
 
 A camada de paginação backend das quatro seções de maior volume (`sales`, `adjustments`, `reversals` e `audit`) está publicada. A próxima prioridade é consolidar a experiência de exportação paginada/totalizada e revisar eventuais limites de consulta e índices, sem alterar o escopo funcional já homologado.
+
+## 2026-12-15 — Pausa das fases funcionais e início da frente de design moderno
+
+As fases funcionais e de homologação do FEPI ERP + PDV ficam pausadas temporariamente, sem desfazer ou reordenar as entregas já concluídas. O estado preservado inclui autenticação, usuários, perfis, permissões, instituição, catálogo, estoque, auditoria, PDV, caixas, pagamentos, ajustes, fechamento e relatórios financeiros com paginação backend, todos registrados nas entradas anteriores deste diário.
+
+A nova frente autorizada é revisar e modernizar o layout e o design de todo o aplicativo seguindo as orientações do repositório público `https://github.com/GoogleChrome/modern-web-guidance`. Antes de alterar a interface, será feita uma leitura orientada das recomendações de acessibilidade, responsividade, performance, componentes, interação, tipografia, cor, modo escuro, estados de carregamento e redução de ruído visual.
+
+Nenhuma alteração visual foi aplicada ainda nesta entrada. O branch local estava limpo em `main`, alinhado ao remoto, no commit `31482bc`. A implementação deverá preservar os fluxos, contratos tRPC, regras de negócio, dados persistentes e homologações existentes; qualquer erro, decisão de design, solução, validação e publicação deverá ser acrescentado ao final deste arquivo, sem apagar ou resumir o histórico anterior.
