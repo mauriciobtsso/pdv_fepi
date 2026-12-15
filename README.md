@@ -4,7 +4,7 @@ Sistema institucional para a Livraria Ramiro Gama da Federação Espírita Piaui
 
 ## Estado atual
 
-A primeira versão funcional contém painel responsivo, autenticação local por e-mail e senha, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, parcelamento de crédito, idempotência, comprovantes e registro seguro de reversões financeiras, cadastro institucional editável em `/instituicao`, importação idempotente de produtos MarketUP, banco MySQL com Drizzle ORM e API tRPC protegida.
+A primeira versão funcional contém painel responsivo, autenticação local por e-mail e senha, sessões persistidas por dispositivo com revogação, conflito de login, heartbeat e sincronização de logout entre abas, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, parcelamento de crédito, idempotência, comprovantes e registro seguro de reversões financeiras, cadastro institucional editável em `/instituicao`, importação idempotente de produtos MarketUP, banco MySQL com Drizzle ORM e API tRPC protegida.
 
 Ainda não há integração financeira externa, Google Drive, recuperação de conta, MFA ou instaladores nativos. A importação MarketUP usa arquivo XLSX/CSV e não depende de API externa. Vendas e caixas já exigem sessão única do operador/terminal e heartbeat recente.
 
@@ -49,6 +49,8 @@ Para um ambiente hospedado, use migrations versionadas:
 ```bash
 DATABASE_URL='URL_REAL_DO_MYSQL' pnpm db:migrate
 ```
+
+A migration `drizzle/0010_auth_sessions.sql` cria o armazenamento persistido das sessões de autenticação. Ela foi apenas versionada e validada localmente; ainda deve ser aplicada ao TiDB real de forma controlada, após confirmação operacional. Tokens anteriores sem `sid` deixam de ser aceitos após o novo deploy.
 
 Não use `pnpm db:push` em produção. Não copie um arquivo de banco ativo; o banco transacional deve permanecer no servidor. Neon/PostgreSQL não pode ser usado diretamente sem uma migração técnica autorizada de driver, dialeto, schema e migrations.
 

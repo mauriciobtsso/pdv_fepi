@@ -1,8 +1,11 @@
 import type { Express, Request, Response } from "express";
+import { randomUUID } from "node:crypto";
+import { parse as parseCookieHeader } from "cookie";
 import { getSessionCookieOptions } from "./cookies";
-import { authenticateLocalUser, createSession, hashPassword, localIdentity, normalizeEmail, validateLocalPassword } from "./localAuth";
+import { authenticateLocalUser, createSession, getSessionKeyFromToken, hashPassword, localIdentity, normalizeEmail, validateLocalPassword } from "./localAuth";
 import * as db from "../db";
 import { COOKIE_NAME } from "@shared/const";
+import { createAuthSession, getActiveAuthSession, listActiveAuthSessions, revokeAuthSession } from "../authSessions";
 
 function publicUser(user: NonNullable<Awaited<ReturnType<typeof db.getUserByEmail>>>) {
   const { passwordHash: _hash, passwordSalt: _salt, ...safe } = user;
@@ -46,12 +49,32 @@ export function registerLocalAuthRoutes(app: Express) {
       res.status(401).json({ error: "E-mail ou senha inválidos" });
       return;
     }
-    const token = await createSession(user);
+    const deviceId = typeof req.body?.deviceId === "string" && req.body.deviceId.length <= 128 ? req.body.deviceId : `device-${randomUUID()}`;
+    const deviceLabel = typeof req.body?.deviceLabel === "string" ? req.body.deviceLabel.slice(0, 160) : "Navegador";
+    const activeSessions = await listActiveAuthSessions(user.id);
+    const revokeIds = Array.isArray(req.body?.revokeSessionIds) ? req.body.revokeSessionIds.filter((id: unknown): id is number => Number.isInteger(id)) : [];
+    if (revokeIds.length) {
+      for (const id of revokeIds) await revokeAuthSession(id, user.id, "login_concorrente_confirmado");
+    }
+    const remaining = activeSessions.filter(session => !revokeIds.includes(session.id));
+    if (remaining.length) {
+      res.status(409).json({ error: "SESSION_CONFLICT", sessions: remaining.map(session => ({ id: session.id, deviceLabel: session.deviceLabel || "Dispositivo", lastSeenAt: session.lastSeenAt, createdAt: session.createdAt })) });
+      return;
+    }
+    const sessionKey = randomUUID().replaceAll("-", "");
+    await createAuthSession({ sessionKey, userId: user.id, deviceId, deviceLabel, ipAddress: req.ip, userAgent: req.get("user-agent") });
+    const token = await createSession(user, sessionKey);
     res.cookie(COOKIE_NAME, token, { ...secureCookieOptions(req), maxAge: 8 * 60 * 60 * 1000 });
     res.json({ user: publicUser(user) });
   });
 
-  app.post("/api/auth/logout", (req: Request, res: Response) => {
+  app.post("/api/auth/logout", async (req: Request, res: Response) => {
+    const cookies = parseCookieHeader(req.headers.cookie ?? "");
+    const sessionKey = await getSessionKeyFromToken(cookies[COOKIE_NAME]);
+    if (sessionKey) {
+      const session = await getActiveAuthSession(sessionKey);
+      if (session) await revokeAuthSession(session.id, session.userId, "logout");
+    }
     res.clearCookie(COOKIE_NAME, secureCookieOptions(req));
     res.json({ success: true });
   });

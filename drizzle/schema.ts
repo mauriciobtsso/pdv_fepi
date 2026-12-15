@@ -79,6 +79,21 @@ export const accessAuditLog = mysqlTable("access_audit_log", {
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("access_audit_user_idx").on(table.userId), index("access_audit_created_idx").on(table.createdAt)]);
 
+export const authSessions = mysqlTable("auth_sessions", {
+  id: int("id").autoincrement().primaryKey(),
+  sessionKey: varchar("sessionKey", { length: 64 }).notNull().unique(),
+  userId: int("userId").notNull(),
+  deviceId: varchar("deviceId", { length: 128 }).notNull(),
+  deviceLabel: varchar("deviceLabel", { length: 160 }),
+  ipAddress: varchar("ipAddress", { length: 64 }),
+  userAgent: varchar("userAgent", { length: 512 }),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
+  expiresAt: timestamp("expiresAt").notNull(),
+  revokedAt: timestamp("revokedAt"),
+  revokedReason: varchar("revokedReason", { length: 120 }),
+}, table => [index("auth_sessions_user_idx").on(table.userId), index("auth_sessions_active_idx").on(table.userId, table.revokedAt, table.expiresAt)]);
+
 export const posTerminals = mysqlTable("pos_terminals", {
   id: int("id").autoincrement().primaryKey(),
   code: varchar("code", { length: 32 }).notNull().unique(),
@@ -257,6 +272,7 @@ export type Profile = typeof profiles.$inferSelect;
 export type Permission = typeof permissions.$inferSelect;
 export type OperatorInvite = typeof operatorInvites.$inferSelect;
 export type AccessAuditLog = typeof accessAuditLog.$inferSelect;
+export type AuthSession = typeof authSessions.$inferSelect;
 export type PosTerminal = typeof posTerminals.$inferSelect;
 export type CashSession = typeof cashSessions.$inferSelect;
 export type Sale = typeof sales.$inferSelect;

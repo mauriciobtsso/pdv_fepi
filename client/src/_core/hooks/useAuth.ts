@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { TRPCClientError } from "@trpc/client";
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 
 type UseAuthOptions = {
   redirectOnUnauthenticated?: boolean;
@@ -25,6 +25,30 @@ export function useAuth(options?: UseAuthOptions) {
       utils.auth.me.setData(undefined, null);
     },
   });
+  const heartbeatMutation = trpc.auth.heartbeat.useMutation();
+
+  useEffect(() => {
+    const channel = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel("fepi-auth") : null;
+    const notifyLogout = () => {
+      utils.auth.me.setData(undefined, null);
+      if (window.location.pathname !== "/login") window.location.assign("/login");
+    };
+    channel?.addEventListener("message", event => { if (event.data?.type === "logout") notifyLogout(); });
+    const onStorage = (event: StorageEvent) => { if (event.key === "fepi-auth-event" && event.newValue) notifyLogout(); };
+    window.addEventListener("storage", onStorage);
+    return () => { channel?.close(); window.removeEventListener("storage", onStorage); };
+  }, [utils]);
+
+  useEffect(() => {
+    if (!meQuery.data) return;
+    const timer = window.setInterval(async () => {
+      try {
+        const result = await heartbeatMutation.mutateAsync();
+        if (!result.alive) window.location.assign("/login");
+      } catch { window.location.assign("/login"); }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [meQuery.data, heartbeatMutation]);
 
   const logout = useCallback(async () => {
     try {
@@ -43,6 +67,16 @@ export function useAuth(options?: UseAuthOptions) {
       // backend cookie is cleared by the logout mutation.
       try {
         sessionStorage.removeItem("manus-cookie");
+      } catch {}
+      try {
+        const event = JSON.stringify({ type: "logout", at: Date.now() });
+        localStorage.setItem("fepi-auth-event", event);
+        localStorage.removeItem("fepi-auth-event");
+        if (typeof BroadcastChannel !== "undefined") {
+          const channel = new BroadcastChannel("fepi-auth");
+          channel.postMessage({ type: "logout" });
+          channel.close();
+        }
       } catch {}
       utils.auth.me.setData(undefined, null);
       await utils.auth.me.invalidate();

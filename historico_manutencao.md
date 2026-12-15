@@ -301,3 +301,42 @@ A expiração de oito horas é aplicada pelo JWT e será rejeitada pelo backend 
 ### Próximo passo prioritário
 
 Implementar, em migration separada e sem aplicar ao TiDB real até confirmação, sessões de autenticação persistidas com identificador de dispositivo, revogação individual, heartbeat/última atividade, aviso de sessão concorrente e sincronização de logout entre abas. Depois repetir os testes no Render em desktop e celular e só então encerrar o item 4 como homologado integralmente.
+
+
+## 2026-12-15 — Implementação de sessões persistidas e sessão única
+
+### Escopo
+
+Implementadas as lacunas de autenticação identificadas na homologação: sessões persistidas por dispositivo, revogação, validade e última atividade, conflito de login, encerramento controlado de sessões anteriores, heartbeat de autenticação e sincronização de logout entre abas.
+
+### Ações realizadas
+
+- Adicionei a tabela MySQL/TiDB `auth_sessions` ao schema Drizzle, com identificador único da sessão, usuário, identificador não secreto do dispositivo, rótulo do dispositivo, IP/User-Agent opcionais, criação, última atividade, expiração, revogação e motivo.
+- Criei a migration versionada `drizzle/0010_auth_sessions.sql` e o snapshot/journal correspondente. A migration não foi executada contra o TiDB real.
+- O JWT passou a conter `sid`. Tokens sem `sid`, com assinatura inválida, sessão inexistente, revogada ou expirada são rejeitados pelo backend.
+- O login cria registro persistido e verifica sessões ativas do usuário. Quando existe conflito, responde HTTP 409 com resumo sem tokens. A tela de login apresenta o dispositivo e a última atividade e permite encerrar as sessões informadas antes de continuar.
+- O logout HTTP e o logout tRPC revogam a sessão corrente antes de remover o cookie.
+- Adicionei `auth.heartbeat`, procedimento tRPC protegido, que atualiza `lastSeenAt` em intervalo de um minuto. Ele não substitui o heartbeat de caixa/terminal.
+- O cliente mantém um identificador de dispositivo não secreto em `localStorage`, envia esse identificador no login, transmite logout por `BroadcastChannel` e usa evento `storage` como fallback. Ao receber revogação/logout, limpa o cache e retorna ao login.
+- Acrescentei testes unitários para token sem `sid`, sessão revogada/inexistente e token expirado.
+
+### Verificações locais
+
+- `pnpm drizzle-kit generate`: aprovado; migration 0010 criada sem conexão com banco real.
+- `pnpm drizzle-kit check`: aprovado.
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 5 arquivos e 22 testes.
+- `pnpm build`: aprovado; apenas o aviso existente de chunk frontend grande foi emitido.
+- `git diff --check`: aprovado.
+
+### Limitações e riscos
+
+- A migration `0010_auth_sessions.sql` está pendente de confirmação e aplicação controlada no TiDB real. Não executar `pnpm db:migrate` contra o banco real sem confirmação explícita.
+- Como a validação agora exige `sid` e registro persistido, o novo código só deve ser ativado no Render depois da criação da tabela. Cookies JWT emitidos pelo código anterior não serão aceitos pelo código novo.
+- O plano Render Free pode suspender o serviço e o TiDB Starter possui limites de cota, conexões e retenção. Todas as ferramentas e serviços permanecem no perfil gratuito; nenhuma integração paga foi criada.
+- A identificação de dispositivo não é segredo nem mecanismo criptográfico de segurança. A proteção continua baseada na assinatura JWT, cookie HttpOnly e sessão persistida no servidor.
+- Recuperação de senha, MFA, SMS, e-mail transacional, pagamentos reais e integrações financeiras continuam fora do escopo até validação institucional e de provedor gratuito.
+
+### Próximo passo prioritário
+
+Revisar o SQL da migration em ambiente seguro, obter confirmação operacional e aplicar somente `0010_auth_sessions.sql` no TiDB real. Depois fazer deploy coordenado no Render, validar login, conflito, encerramento anterior, logout, múltiplas abas, expiração e viewport móvel, sem registrar credenciais.

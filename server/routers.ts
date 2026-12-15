@@ -10,6 +10,9 @@ import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
 import { deleteInstitution, getInstitution, lookupCep, lookupCnpj, saveInstitution } from "./institution";
 import { importProducts } from "./productImport";
+import { parse as parseCookieHeader } from "cookie";
+import { getSessionKeyFromToken } from "./_core/localAuth";
+import { getActiveAuthSession, touchAuthSession, revokeAuthSession } from "./authSessions";
 
 const productInput = z.object({
   title: z.string().trim().min(2).max(255),
@@ -78,11 +81,18 @@ export const appRouter = router({
       const { passwordHash: _passwordHash, passwordSalt: _passwordSalt, ...safeUser } = opts.ctx.user;
       return { ...safeUser, access };
     }),
-    logout: publicProcedure.mutation(({ ctx }) => {
+    logout: publicProcedure.mutation(async ({ ctx }) => {
+      const cookies = parseCookieHeader(ctx.req.headers.cookie ?? "");
+      const sessionKey = await getSessionKeyFromToken(cookies[COOKIE_NAME]);
+      if (sessionKey) {
+        const session = await getActiveAuthSession(sessionKey);
+        if (session) await revokeAuthSession(session.id, session.userId, "logout");
+      }
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
       return { success: true } as const;
     }),
+    heartbeat: protectedProcedure.mutation(async ({ ctx }) => ({ alive: Boolean(ctx.sessionKey && await touchAuthSession(ctx.sessionKey)) })),
   }),
 
   catalog: router({
