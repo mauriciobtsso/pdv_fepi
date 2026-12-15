@@ -1285,3 +1285,13 @@ Validações locais do lote: `pnpm check` aprovado; 8 arquivos e 35 testes aprov
 ## 2026-12-15 — Resultado recebido da homologação controlada de fechamento
 
 Foi recebido o resultado de uma execução controlada no ambiente publicado, sem credenciais ou connection strings registradas. O terminal de homologação foi reativado temporariamente, um caixa foi aberto com `R$ 100,00`, encerrado com `R$ 98,75` em dinheiro e o terminal foi restaurado para o estado inativo. O fechamento gerou diferença de `-R$ 1,25`; a consulta do relatório de fechamento confirmou a mesma diferença. A operação não alterou produtos reais nem deixou terminal ou caixa de homologação ativo.
+
+## 2026-12-15 — Segundo lote de telas do redesign: catálogo e estoque
+
+Foi concluída a modernização visual da tela de catálogo e estoque e do diálogo de cadastro/edição de produto, preservando rotas, consultas tRPC, payloads, filtros, paginação, permissões, importação MarketUP e auditoria. A busca passou a usar campo de pesquisa semântico, os filtros receberam rótulos acessíveis e controles com altura adequada para toque, e as ações administrativas foram reforçadas visualmente sem alterar suas autorizações.
+
+A tabela de resultados recebeu região de rolagem horizontal nomeada e focável para telas estreitas, contagem de resultados anunciável, paginação com alvos maiores e melhor separação entre identificadores, preço, disponibilidade e estoque consignado. O estado de carregamento foi mantido sem layout shift relevante e passou a expor estado ocupado. O formulário recebeu seções com hierarquia mais clara, descrição de cada grupo, alerta de validação com `role="alert"` e indicador de salvamento com feedback visual.
+
+Não foram alteradas regras de estoque, cálculo de disponibilidade, criação, edição, importação ou limpeza de dados. Nenhuma migration ou operação persistente de homologação foi executada neste lote.
+
+Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar catálogo e estoque como revisados. A publicação no Render ainda será acompanhada após o commit.

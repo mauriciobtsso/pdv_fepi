@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { AlertCircle, LoaderCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export type ProductFormValues = {
@@ -134,16 +135,16 @@ export function ProductFormDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto">
+      <DialogContent className="max-h-[92vh] max-w-3xl overflow-y-auto p-4 sm:p-6">
         <DialogHeader>
           <DialogTitle>{isEditing ? "Editar produto" : "Cadastrar produto"}</DialogTitle>
           <DialogDescription>
             Mantenha os identificadores e o estoque claros. O sistema registra a alteração na auditoria.
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-5">
+        <form onSubmit={submit} className="space-y-6" aria-busy={isPending}>
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#185547]">Identificação</p>
+            <div className="border-b border-border pb-2"><h2 className="text-sm font-semibold text-primary">Identificação</h2><p className="mt-1 text-xs text-muted-foreground">Informações principais para localizar o item.</p></div>
             <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Título *" className="sm:col-span-2">
                 <Input value={values.title} onChange={event => update("title", event.target.value)} placeholder="Ex.: O Evangelho Segundo o Espiritismo" required />
@@ -158,7 +159,7 @@ export function ProductFormDialog({
           </section>
 
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#185547]">Códigos</p>
+            <div className="border-b border-border pb-2"><h2 className="text-sm font-semibold text-primary">Códigos</h2><p className="mt-1 text-xs text-muted-foreground">Use os identificadores disponíveis no acervo.</p></div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="ISBN"><Input value={values.isbn} onChange={event => update("isbn", event.target.value)} /></Field>
               <Field label="EAN"><Input value={values.ean} onChange={event => update("ean", event.target.value)} /></Field>
@@ -168,7 +169,7 @@ export function ProductFormDialog({
           </section>
 
           <section className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#185547]">Preço e estoque</p>
+            <div className="border-b border-border pb-2"><h2 className="text-sm font-semibold text-primary">Preço e estoque</h2><p className="mt-1 text-xs text-muted-foreground">Valores e quantidades são registrados na auditoria.</p></div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               <Field label="Custo de aquisição"><Input type="number" min="0" step="0.001" value={values.acquisitionCost} onChange={event => update("acquisitionCost", event.target.value)} /></Field>
               <Field label="Preço de venda *"><Input type="number" min="0" step="0.01" value={values.salePrice} onChange={event => update("salePrice", event.target.value)} required /></Field>
@@ -188,10 +189,10 @@ export function ProductFormDialog({
             </div>
           </section>
 
-          {error ? <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
+          {error ? <p role="alert" className="flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-800"><AlertCircle className="mt-0.5 size-4 shrink-0" /><span>{error}</span></p> : null}
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
-            <Button type="submit" disabled={isPending}>{isPending ? "Salvando..." : isEditing ? "Salvar alterações" : "Cadastrar produto"}</Button>
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => onOpenChange(false)}>Cancelar</Button>
+            <Button type="submit" className="min-h-11" disabled={isPending}>{isPending ? <><LoaderCircle className="size-4 animate-spin" /> Salvando...</> : isEditing ? "Salvar alterações" : "Cadastrar produto"}</Button>
           </DialogFooter>
         </form>
       </DialogContent>
