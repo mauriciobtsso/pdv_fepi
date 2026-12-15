@@ -38,11 +38,11 @@ Não copie um arquivo de banco ativo. O banco transacional deve permanecer no se
 
 ## Deploy no Render
 
-O repositório inclui `render.yaml` para criar um Web Service Docker a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e executa `pnpm db:migrate` no pre-deploy antes de iniciar a aplicação. O serviço está configurado inicialmente para a região Virginia e plano Starter; revise essas escolhas no Render antes de criar o serviço.
+O repositório inclui `render.yaml` para criar um Web Service Docker gratuito a partir da branch `main`. O Blueprint usa o `Dockerfile`, configura o health check em `/api/health` e está configurado para a região Virginia e plano Free. O serviço gratuito pode dormir após 15 minutos sem tráfego e não é indicado para produção.
 
 No painel do Render, conecte o repositório `mauriciobtsso/pdv_fepi` e aplique o Blueprint. Preencha manualmente todas as variáveis marcadas com `sync: false`, especialmente `DATABASE_URL`, `MANUS_JWT_SECRET`, `MANUS_PROJECT_ID` e `MANUS_OAUTH_API_URL`. Não coloque esses valores no Git nem no `render.yaml`.
 
-O pre-deploy do Render é indicado para migrações, mas está disponível para Web Services pagos. Não use `pnpm db:push` em produção: as migrações versionadas devem ser aplicadas pelo `pnpm db:migrate`. Antes do primeiro deploy, valide a origem do banco, faça backup e confirme as URLs de OAuth e os domínios autorizados.
+O plano Free não oferece pre-deploy, shell ou jobs one-off. Por isso, execute as migrações manualmente a partir de um ambiente seguro que tenha acesso ao banco: `DATABASE_URL="..." pnpm db:migrate`. Não use `pnpm db:push` em produção. Antes do primeiro deploy e de cada mudança de schema, valide a origem do banco, faça backup e confirme as URLs de OAuth e os domínios autorizados. O Render Free hospeda apenas o serviço web; o MySQL existente deve permanecer em um provedor acessível, e sua gratuidade precisa ser confirmada separadamente.
 
 ## Segurança
 

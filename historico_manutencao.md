@@ -33,3 +33,28 @@ Preparar o projeto para subir no Render sem publicar o serviço nem configurar c
 ### Próximo passo prioritário
 
 Criar o Web Service no Render a partir do Blueprint, preencher as variáveis secretas e executar um primeiro deploy de homologação com health check, login OAuth e migrações verificados antes de qualquer uso operacional.
+
+## 2026-12-15 — Ajuste para Render Free
+
+### Pedido
+
+Preparar o projeto para hospedagem gratuita no Render, sem criar recursos pagos.
+
+### Ações
+
+- Alterei `render.yaml` de `starter` para `free`.
+- Removi o `preDeployCommand`, pois o Render Free não oferece pre-deploy, shell ou jobs one-off.
+- Mantive Docker, branch `main`, região Virginia, health check e auto-deploy.
+- Documentei o procedimento de migração manual com `pnpm db:migrate` a partir de ambiente seguro.
+- Mantive o MySQL fora do Blueprint, porque o Render Free não fornece MySQL gerenciado gratuito compatível com este projeto.
+
+### Limitações e riscos
+
+- O Web Service Free dorme após 15 minutos sem tráfego e pode levar cerca de um minuto para voltar.
+- O serviço Free não é adequado para produção crítica e não possui shell para rodar migrações dentro do container.
+- A gratuidade do MySQL existente precisa ser confirmada separadamente; o Render Free não resolve essa parte.
+- O banco precisa aceitar conexões do serviço Render sem depender de IP de saída fixo.
+
+### Próximo passo prioritário
+
+Criar o Web Service Free no Render, preencher as variáveis de ambiente e fazer um deploy de homologação. Depois, executar `pnpm db:migrate` manualmente apenas quando houver migração pendente, antes de ativar código que dependa dela.

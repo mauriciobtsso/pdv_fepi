@@ -5,10 +5,9 @@ services:
     branch: main
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     region: virginia
     autoDeployTrigger: commit
-    preDeployCommand: pnpm db:migrate
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
