@@ -1,9 +1,10 @@
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { cashSessions, paymentReversals, products, saleItems, salePayments, sales } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
+import { CASH_HEARTBEAT_TIMEOUT_SECONDS } from "./pos";
 
 export type SaleInput = {
   terminalId: number;
@@ -49,8 +50,12 @@ export async function createSale(input: SaleInput, operatorId: number) {
   const existing = await db.select({ id: sales.id, receiptNumber: sales.receiptNumber }).from(sales).where(eq(sales.idempotencyKey, key)).limit(1);
   if (existing[0]) return { saleId: existing[0].id, receiptNumber: existing[0].receiptNumber, alreadyProcessed: true };
 
-  const session = await db.select({ id: cashSessions.id, terminalId: cashSessions.terminalId }).from(cashSessions).where(and(eq(cashSessions.id, input.cashSessionId), eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
+  const session = await db.select({ id: cashSessions.id, terminalId: cashSessions.terminalId, openedBy: cashSessions.openedBy }).from(cashSessions).where(and(eq(cashSessions.id, input.cashSessionId), eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
   if (!session[0]) throw new TRPCError({ code: "CONFLICT", message: "Abra o caixa correto antes de registrar a venda." });
+  if (session[0].openedBy !== operatorId) throw new TRPCError({ code: "FORBIDDEN", message: "A sessão de caixa está vinculada a outro operador." });
+  const heartbeatCutoff = new Date(Date.now() - CASH_HEARTBEAT_TIMEOUT_SECONDS * 1000);
+  const freshSession = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.id, input.cashSessionId), gt(cashSessions.lastHeartbeatAt, heartbeatCutoff))).limit(1);
+  if (!freshSession[0]) throw new TRPCError({ code: "CONFLICT", message: "A sessão de caixa expirou. Atualize o PDV ou reabra a sessão." });
 
   const quantities = new Map<number, number>();
   for (const item of input.items) {

@@ -4,7 +4,7 @@ import { systemRouter } from "./_core/systemRouter";
 import { permissionProcedure, permissionProcedureAny, protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { createProduct, getCatalogStats, listProducts, updateProduct } from "./catalog";
 import { assignUserProfile, claimPendingInvite, createOperatorInvite, createProfile, ensureAccessCatalog, getUserAccessSummary, listPermissionCatalog, listPendingInvites, listProfiles, listUsers, updateUserStatus } from "./users";
-import { closeCash, createTerminal, listTerminals, openCash, updateTerminalStatus } from "./pos";
+import { closeCash, createTerminal, heartbeatCash, listTerminals, openCash, updateTerminalStatus } from "./pos";
 import { createSale, getSaleReceipt, listRecentSales } from "./sales";
 import { createSaleAdjustment } from "./adjustments";
 import { z } from "zod";
@@ -84,6 +84,7 @@ export const appRouter = router({
     setTerminalStatus: permissionProcedure("pos.manage").input(z.object({ terminalId: z.number().int().positive(), status: z.enum(["active", "inactive"]) })).mutation(({ input, ctx }) => updateTerminalStatus(input.terminalId, input.status, ctx.user.id)),
     openCash: permissionProcedureAny("pos.cash.open", "pos.open").input(z.object({ terminalId: z.number().int().positive(), openingAmount: z.coerce.number().min(0).max(999999999) })).mutation(({ input, ctx }) => openCash(input, ctx.user.id)),
     closeCash: permissionProcedureAny("pos.cash.close", "pos.open").input(z.object({ sessionId: z.number().int().positive(), closingAmount: z.coerce.number().min(0).max(999999999), closingNotes: z.string().max(1000).optional().nullable() })).mutation(({ input, ctx }) => closeCash(input, ctx.user.id)),
+    heartbeat: permissionProcedureAny("pos.cash.open", "pos.open").input(z.object({ sessionId: z.number().int().positive(), sessionKey: z.string().trim().min(40).max(64) })).mutation(({ input, ctx }) => heartbeatCash(input, ctx.user.id)),
     createSale: permissionProcedure("pos.sell").input(z.object({ terminalId: z.number().int().positive(), cashSessionId: z.number().int().positive(), idempotencyKey: z.string().trim().min(12).max(100), customerName: z.string().max(160).optional().nullable(), discount: z.coerce.number().min(0).max(999999999).default(0), items: z.array(z.object({ productId: z.number().int().positive(), quantity: z.number().int().positive() })).min(1).max(100), payments: z.array(z.object({ method: z.enum(["cash", "debit", "credit", "pix", "other"]), amount: z.coerce.number().min(0).max(999999999), installments: z.number().int().min(1).max(24).default(1), authorizationCode: z.string().max(120).optional().nullable() })).min(1).max(20) })).mutation(({ input, ctx }) => createSale(input, ctx.user.id)),
     recentSales: permissionProcedure("pos.sell").input(z.object({ page: z.number().int().min(1).default(1), pageSize: z.number().int().min(1).max(50).default(10) })).query(({ input }) => listRecentSales(input)),
     receipt: permissionProcedure("pos.sell").input(z.object({ saleId: z.number().int().positive() })).query(({ input }) => getSaleReceipt(input.saleId)),

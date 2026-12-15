@@ -53,6 +53,9 @@
 - R064: A autorização do PDV deve separar consulta de terminais, abertura e fechamento de caixa, vendas, ajustes e gestão de terminais.
 - R065: Os códigos antigos de autorização devem permanecer aceitos durante a migração dos perfis existentes.
 - R066: A interface deve ocultar ações de usuários e PDV quando a permissão correspondente não estiver presente.
+- R067: Deve existir no máximo uma sessão de caixa aberta por operador e por terminal.
+- R068: A sessão de caixa deve possuir chave de cliente, heartbeat periódico e expiração operacional explícita.
+- R069: Vendas devem exigir que o operador seja o dono da sessão e que o heartbeat esteja dentro do prazo.
 
 ## Requisitos preservados para as próximas fases
 

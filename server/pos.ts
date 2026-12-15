@@ -1,13 +1,21 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { cashSessions, posTerminals } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
 
+export const CASH_HEARTBEAT_INTERVAL_SECONDS = 20;
+export const CASH_HEARTBEAT_TIMEOUT_SECONDS = 90;
+
 async function requireDb() {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
   return db;
+}
+
+function isHeartbeatFresh(lastHeartbeatAt: Date | null) {
+  return Boolean(lastHeartbeatAt && Date.now() - lastHeartbeatAt.getTime() <= CASH_HEARTBEAT_TIMEOUT_SECONDS * 1000);
 }
 
 function amount(value: number | string) {
@@ -27,7 +35,10 @@ export async function listTerminals(input: { page: number; pageSize: number; sta
   ]);
   const openSessions = rows.length ? await db.select().from(cashSessions).where(and(eq(cashSessions.status, "open"), inArray(cashSessions.terminalId, rows.map(row => row.id)))) : [];
   return {
-    items: rows.map(terminal => ({ ...terminal, openSession: openSessions.find(session => session.terminalId === terminal.id) ?? null })),
+    items: rows.map(terminal => {
+      const session = openSessions.find(item => item.terminalId === terminal.id) ?? null;
+      return { ...terminal, openSession: session ? { ...session, heartbeatFresh: isHeartbeatFresh(session.lastHeartbeatAt) } : null };
+    }),
     total: Number(totalRows[0]?.total ?? 0), page, pageSize,
     totalPages: Math.max(1, Math.ceil(Number(totalRows[0]?.total ?? 0) / pageSize)),
   };
@@ -66,10 +77,23 @@ export async function openCash(input: { terminalId: number; openingAmount: numbe
   if (!terminal[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Terminal ativo não encontrado." });
   const existing = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
   if (existing[0]) throw new TRPCError({ code: "CONFLICT", message: "Este terminal já possui um caixa aberto." });
-  const result = await db.insert(cashSessions).values({ terminalId: input.terminalId, openedBy: actorId, openingAmount: amount(input.openingAmount) });
+  const operatorSession = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.openedBy, actorId), eq(cashSessions.status, "open"))).limit(1);
+  if (operatorSession[0]) throw new TRPCError({ code: "CONFLICT", message: "Este operador já possui um caixa aberto em outro terminal." });
+  const sessionKey = randomBytes(32).toString("base64url");
+  const result = await db.insert(cashSessions).values({ terminalId: input.terminalId, openedBy: actorId, sessionKey, openingAmount: amount(input.openingAmount), lastHeartbeatAt: new Date() });
   const sessionId = Number(result[0].insertId);
   await writeAccessAudit({ userId: actorId, action: "pos.cash_opened", success: true, details: { sessionId, terminalId: input.terminalId } });
-  return { sessionId };
+  return { sessionId, sessionKey };
+}
+
+export async function heartbeatCash(input: { sessionId: number; sessionKey: string }, actorId: number) {
+  const db = await requireDb();
+  const current = await db.select({ id: cashSessions.id, openedBy: cashSessions.openedBy, status: cashSessions.status }).from(cashSessions).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.sessionKey, input.sessionKey))).limit(1);
+  if (!current[0] || current[0].status !== "open") throw new TRPCError({ code: "CONFLICT", message: "A sessão de caixa não está aberta." });
+  if (current[0].openedBy !== actorId) throw new TRPCError({ code: "FORBIDDEN", message: "A sessão de caixa pertence a outro operador." });
+  const heartbeatAt = new Date();
+  await db.update(cashSessions).set({ lastHeartbeatAt: heartbeatAt }).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open"), eq(cashSessions.openedBy, actorId)));
+  return { success: true, heartbeatAt, timeoutSeconds: CASH_HEARTBEAT_TIMEOUT_SECONDS } as const;
 }
 
 export async function closeCash(input: { sessionId: number; closingAmount: number | string; closingNotes?: string | null }, actorId: number) {

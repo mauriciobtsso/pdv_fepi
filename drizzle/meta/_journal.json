@@ -50,6 +50,13 @@
       "when": 1797340895761,
       "tag": "0006_complex_salo",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "5",
+      "when": 1797341520474,
+      "tag": "0007_nifty_nemesis",
+      "breakpoints": true
     }
   ]
 }

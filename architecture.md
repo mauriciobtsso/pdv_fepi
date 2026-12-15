@@ -78,6 +78,8 @@ O pagamento agora guarda quantidade de parcelas. Crédito aceita de 1 a 24 parce
 
 O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
 
+Cada sessão de caixa possui uma `sessionKey` aleatória, operador proprietário e `lastHeartbeatAt`. O backend impede uma segunda sessão aberta para o mesmo operador ou terminal. A tela envia heartbeat a cada 20 segundos; após 90 segundos sem atualização, a sessão fica stale, não pode registrar vendas e deve ser fechada explicitamente. A migração preenche chaves para sessões históricas sem remover dados.
+
 `access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.
 
 O sistema não usa `/admin`. Todas as telas de operação ficam no frontend responsivo. O backend valida autorização, filtros e regras de estoque.

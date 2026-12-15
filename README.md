@@ -6,7 +6,7 @@ Sistema institucional para a Livraria Ramiro Gama da Federação Espírita Piaui
 
 A primeira versão funcional contém painel responsivo, autenticação OAuth do ambiente Manus, catálogo de produtos, busca, filtros, paginação, cadastro e edição, estoque total, reservado, consignado e disponível, autorização fina por domínio, controle de usuários em `/usuarios`, perfis, permissões, convites temporários, suspensão de contas, auditoria de acesso, terminais e caixa em `/pdv`, carrinho, vendas transacionais, pagamentos múltiplos, parcelamento de crédito, idempotência, comprovantes e registro seguro de reversões financeiras, banco MySQL com Drizzle ORM e API tRPC protegida.
 
-Ainda não há venda, caixa, MarketUP, Google Drive, login por senha, recuperação de conta, MFA ou instaladores nativos.
+Ainda não há integração financeira externa, MarketUP, Google Drive, login por senha, recuperação de conta, MFA ou instaladores nativos. Vendas e caixas já exigem sessão única do operador/terminal e heartbeat recente.
 
 ## Arquivos de referência
 

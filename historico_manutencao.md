@@ -1,32 +1,36 @@
 
-## 2026-12-15 — Reforço da matriz fina de permissões
+## 2026-12-15 — Sessões únicas e heartbeat do caixa
 
 ### Pedido
 
-Reforçar a matriz fina de permissões nos módulos existentes, após concluir parcelamento e reversão financeira.
+Implementar controle de sessões únicas por operador e terminal, com heartbeat para impedir vendas em sessões abandonadas.
 
 ### Ações
 
-- Adicionei permissões separadas para consulta de usuários, gestão de perfis e gestão de convites.
-- Separei no PDV consulta de terminais, abertura e fechamento de caixa, vendas, ajustes de pós-venda e gestão de terminais.
-- Criei `permissionProcedureAny` para aceitar a permissão refinada ou o código legado equivalente durante a migração.
-- Atualizei os perfis padrão, mantendo o administrador com acesso amplo e o operador com capacidades operacionais explícitas.
-- Ajustei a interface para ocultar ações de usuários, perfis, convites, abertura e fechamento de caixa sem a permissão correspondente.
-- Atualizei `requirements.md`, `architecture.md` e `README.md`.
+- Adicionei `sessionKey` aleatória e `lastHeartbeatAt` às sessões de caixa.
+- Impedi uma segunda sessão aberta no mesmo terminal ou para o mesmo operador.
+- Criei o procedimento `pos.heartbeat`, validando chave e operador proprietário.
+- Configurei heartbeat da interface a cada 20 segundos.
+- Defini expiração operacional após 90 segundos sem heartbeat.
+- Bloqueei vendas quando o operador não é o dono da sessão ou quando o heartbeat expirou.
+- Exibi sessão stale como `Heartbeat expirado` e removi essa sessão do fluxo de novas vendas.
+- Mantive o fechamento explícito de sessões stale, sem encerramento automático financeiro.
+- Criei e apliquei `drizzle/0007_nifty_nemesis.sql`, com preenchimento de chaves para sessões históricas antes de tornar o campo obrigatório.
+- Atualizei README, arquitetura e requisitos.
 
 ### Testes e evidências
 
 - `pnpm check` passou.
 - `pnpm test` passou com 7 arquivos e 118 testes.
-- `git diff --check` passou.
-- Não foi necessária nova migração: o catálogo de permissões é sincronizado por `ensureAccessCatalog` e os novos códigos são aditivos.
+- Migração `0007_nifty_nemesis.sql` aplicada com `pnpm db:migrate`.
+- A migração foi revisada para não apagar nem invalidar caixas históricos.
 
 ### Limitações e riscos
 
-- Os códigos legados `users.manage` e `pos.open` continuam aceitos temporariamente para não interromper perfis já atribuídos.
-- A matriz ainda precisa ser aplicada a relatórios, auditorias consultáveis e futuros módulos de consignação, fiscal e financeiro.
-- A definição de responsáveis institucionais, retenção e revogação de convites continua pendente da FEPI.
+- A regra de unicidade por operador e terminal é validada na aplicação; ainda não há índice condicional de banco para sessões abertas.
+- Não existe encerramento automático de sessão stale, porque isso poderia afetar a prestação de contas do caixa.
+- O heartbeat depende da aba do PDV permanecer ativa; a venda continua protegida no backend quando a aba é fechada ou perde conectividade.
 
 ### Próximo passo prioritário
 
-Definir responsáveis institucionais e políticas de expiração, retenção e revogação de convites; depois controlar sessões únicas por operador e terminal antes da integração financeira externa.
+Adicionar testes específicos de concorrência para abertura de caixa e heartbeat stale e, em seguida, definir a política institucional para recuperação e fechamento de sessões abandonadas.
