@@ -46,6 +46,9 @@
 - R057: O operador deve estornar ou devolver itens com controle de quantidade restante.
 - R058: O operador deve trocar itens com entrada dos itens devolvidos e saída dos itens de reposição.
 - R059: Operações de pós-venda devem ser idempotentes e auditadas.
+- R060: O crédito deve aceitar de 1 a 24 parcelas e os demais meios devem permanecer à vista nesta fase.
+- R061: A reversão financeira deve ser vinculada ao pagamento original, ao ajuste e ao valor revertido.
+- R062: A reversão deve exibir estado pendente quando não houver provedor autorizado configurado.
 
 ## Requisitos preservados para as próximas fases
 
@@ -57,7 +60,7 @@
 - R022: Compartilhar estoque central entre todos os PDVs.
 - R023: Integrar reversões financeiras de cancelamento, estorno, troca e devolução aos meios de pagamento.
 - R024: Implementar vendas com vendedor, operador, cliente e histórico imutável.
-- R025: Ampliar pagamentos para parcelados e outros fluxos autorizados; pagamentos múltiplos já estão disponíveis na interface.
+- R025: Integrar o parcelamento e a reversão a adquirentes e gateways autorizados pela FEPI.
 - R026: Aplicar idempotência também às integrações externas.
 - R027: Implementar consignações sem baixa antecipada.
 - R028: Implementar custos fiscais, custo histórico e DRE.

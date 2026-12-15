@@ -131,9 +131,21 @@ export const salePayments = mysqlTable("sale_payments", {
   saleId: int("saleId").notNull(),
   method: mysqlEnum("method", ["cash", "debit", "credit", "pix", "other"]).notNull(),
   amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  installments: int("installments").default(1).notNull(),
   authorizationCode: varchar("authorizationCode", { length: 120 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
 }, table => [index("sale_payments_sale_idx").on(table.saleId)]);
+
+export const paymentReversals = mysqlTable("payment_reversals", {
+  id: int("id").autoincrement().primaryKey(),
+  paymentId: int("paymentId").notNull(),
+  adjustmentId: int("adjustmentId"),
+  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
+  status: mysqlEnum("status", ["pending_provider", "completed", "failed"]).default("pending_provider").notNull(),
+  providerReference: varchar("providerReference", { length: 160 }),
+  reason: varchar("reason", { length: 500 }).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("payment_reversals_payment_idx").on(table.paymentId), index("payment_reversals_adjustment_idx").on(table.adjustmentId)]);
 
 export const saleAdjustments = mysqlTable("sale_adjustments", {
   id: int("id").autoincrement().primaryKey(),
@@ -223,5 +235,6 @@ export type CashSession = typeof cashSessions.$inferSelect;
 export type Sale = typeof sales.$inferSelect;
 export type SaleItem = typeof saleItems.$inferSelect;
 export type SalePayment = typeof salePayments.$inferSelect;
+export type PaymentReversal = typeof paymentReversals.$inferSelect;
 export type SaleAdjustment = typeof saleAdjustments.$inferSelect;
 export type SaleAdjustmentItem = typeof saleAdjustmentItems.$inferSelect;

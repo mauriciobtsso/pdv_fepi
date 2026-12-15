@@ -67,3 +67,38 @@ Implementar as quatro operações de pós-venda.
 ### Próximo passo prioritário
 
 Integrar parcelamento e reversão financeira aos meios de pagamento autorizados, sem avançar para integrações externas não validadas pela FEPI.
+
+## 2026-12-15 — Parcelamento e reversão financeira
+
+### Pedido
+
+Integrar parcelamento e reversão financeira aos meios de pagamento autorizados.
+
+### Ações
+
+- Adicionei parcelas aos pagamentos da venda.
+- Permiti de 1 a 24 parcelas para crédito.
+- Mantive PIX, dinheiro, débito e outro meio à vista.
+- Criei o livro de reversões financeiras.
+- Vinculei reversão ao pagamento e ao ajuste original.
+- Registrei valor, motivo, operador e estado da reversão.
+- Mostrei parcelas e estado da reversão no comprovante.
+- Mantive estado `pending_provider` sem simular adquirente.
+- Atualizei arquitetura, requisitos e README.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0006_complex_salo.sql`.
+
+### Limitações
+
+- Nenhum provedor financeiro autorizado foi configurado.
+- A aplicação registra a solicitação de reversão, mas não chama adquirente, gateway ou PIX externo.
+- A conclusão financeira depende das credenciais, contratos e regras aprovadas pela FEPI.
+
+### Próximo passo prioritário
+
+Configurar um provedor financeiro autorizado e implementar o adaptador real de autorização, consulta e estorno, com reconciliação e evidência de resposta.

@@ -74,6 +74,8 @@ O fluxo de venda exige `pos.sell`, terminal ativo e sessão de caixa aberta. A v
 
 As operações de pós-venda usam `sale_adjustments` e `sale_adjustment_items`. Cancelamento, estorno e devolução retornam os itens ao estoque; troca retorna os itens recebidos e baixa os itens de reposição na mesma transação. Cada operação exige motivo, operador e chave de idempotência. Quantidades já ajustadas não podem ser ajustadas novamente. A reversão financeira efetiva ainda depende da integração de pagamentos.
 
+O pagamento agora guarda quantidade de parcelas. Crédito aceita de 1 a 24 parcelas; os demais meios permanecem à vista nesta fase. `payment_reversals` registra o valor a reverter por pagamento e parcela, com estado `pending_provider`, `completed` ou `failed`. Como a FEPI ainda não forneceu credenciais e contrato de adquirência, a aplicação registra a solicitação com segurança, mas não simula uma chamada externa.
+
 O fluxo de convite cria um token aleatório, guarda somente o SHA-256 no banco, associa o convite a um e-mail OAuth, define expiração de 1 a 30 dias e marca `usedAt` quando o usuário correspondente acessa o sistema. O token retornado deve ser entregue por canal institucional seguro. A aceitação atribui o perfil e grava auditoria.
 
 `access_audit_log` registra alterações de status, criação de perfis, atribuições e aceitação de convites. O modelo evita senha local, recuperação inventada e MFA sem provedor validado. Dados pessoais ficam limitados ao necessário para operação e devem seguir LGPD, com acesso administrativo e retenção definidos pela FEPI.
@@ -84,7 +86,7 @@ O sistema não usa `/admin`. Todas as telas de operação ficam no frontend resp
 
 A consulta usa `limit`, `offset` e contagem total. O backend calcula o estoque disponível. Não há consulta por item. Isso evita N+1 no módulo inicial.
 
-O fluxo de venda ainda não foi criado. Quando entrar, ele deverá usar transação, idempotência e atualização condicional do estoque. A venda não poderá confiar só no estado do navegador.
+O fluxo de venda usa transação, idempotência e atualização condicional do estoque. Cancelamentos e ajustes seguem a mesma regra. A venda não confia só no estado do navegador.
 
 ## Design
 

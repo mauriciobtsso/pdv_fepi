@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { cashSessions, products, saleItems, salePayments, sales } from "../drizzle/schema";
+import { cashSessions, paymentReversals, products, saleItems, salePayments, sales } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
 
@@ -12,7 +12,7 @@ export type SaleInput = {
   customerName?: string | null;
   discount?: number;
   items: Array<{ productId: number; quantity: number }>;
-  payments: Array<{ method: "cash" | "debit" | "credit" | "pix" | "other"; amount: number; authorizationCode?: string | null }>;
+  payments: Array<{ method: "cash" | "debit" | "credit" | "pix" | "other"; amount: number; installments?: number; authorizationCode?: string | null }>;
 };
 
 async function requireDb() {
@@ -40,6 +40,11 @@ export async function createSale(input: SaleInput, operatorId: number) {
   if (key.length < 12 || key.length > 100) throw new TRPCError({ code: "BAD_REQUEST", message: "A chave de venda é inválida." });
   if (!input.items.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Adicione ao menos um item." });
   if (!input.payments.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe ao menos um pagamento." });
+  for (const payment of input.payments) {
+    const installments = payment.installments ?? 1;
+    if (!Number.isInteger(installments) || installments < 1 || installments > 24) throw new TRPCError({ code: "BAD_REQUEST", message: "O parcelamento deve estar entre 1 e 24 parcelas." });
+    if (installments > 1 && payment.method !== "credit") throw new TRPCError({ code: "BAD_REQUEST", message: "Somente crédito pode ser parcelado nesta etapa." });
+  }
 
   const existing = await db.select({ id: sales.id, receiptNumber: sales.receiptNumber }).from(sales).where(eq(sales.idempotencyKey, key)).limit(1);
   if (existing[0]) return { saleId: existing[0].id, receiptNumber: existing[0].receiptNumber, alreadyProcessed: true };
@@ -78,7 +83,7 @@ export async function createSale(input: SaleInput, operatorId: number) {
       const saleResult = await tx.insert(sales).values({ receiptNumber: receipt, idempotencyKey: key, terminalId: input.terminalId, cashSessionId: input.cashSessionId, operatorId, customerName: input.customerName?.trim() || null, subtotal: money(subtotalCents), discount: money(discountCents), total: money(totalCents) });
       const saleId = Number(saleResult[0].insertId);
       await tx.insert(saleItems).values(itemRows.map(item => ({ saleId, productId: item.productId, titleSnapshot: item.titleSnapshot, unitPrice: money(item.unitPrice), quantity: item.quantity, lineTotal: money(item.lineTotal) })));
-      await tx.insert(salePayments).values(input.payments.map(payment => ({ saleId, method: payment.method, amount: money(cents(payment.amount)), authorizationCode: payment.authorizationCode?.trim() || null })));
+      await tx.insert(salePayments).values(input.payments.map(payment => ({ saleId, method: payment.method, amount: money(cents(payment.amount)), installments: payment.installments ?? 1, authorizationCode: payment.authorizationCode?.trim() || null })));
       await writeAccessAudit({ userId: operatorId, action: "pos.sale_completed", success: true, details: { saleId, receiptNumber: receipt, total: money(totalCents) } });
       return { saleId, receiptNumber: receipt, alreadyProcessed: false };
     });
@@ -96,11 +101,12 @@ export async function getSaleReceipt(saleId: number) {
   const db = await requireDb();
   const sale = await db.select().from(sales).where(eq(sales.id, saleId)).limit(1);
   if (!sale[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
-  const [items, payments] = await Promise.all([
+  const [items, payments, reversals] = await Promise.all([
     db.select().from(saleItems).where(eq(saleItems.saleId, saleId)),
     db.select().from(salePayments).where(eq(salePayments.saleId, saleId)),
+    db.select().from(paymentReversals).innerJoin(salePayments, eq(paymentReversals.paymentId, salePayments.id)).where(eq(salePayments.saleId, saleId)),
   ]);
-  return { sale: sale[0], items, payments };
+  return { sale: sale[0], items, payments, reversals };
 }
 
 export async function listRecentSales(input: { page: number; pageSize: number }) {

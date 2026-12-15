@@ -1,6 +1,6 @@
 import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
-import { products, saleAdjustmentItems, saleAdjustments, saleItems, sales } from "../drizzle/schema";
+import { paymentReversals, products, saleAdjustmentItems, saleAdjustments, saleItems, salePayments, sales } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
 
@@ -94,6 +94,26 @@ export async function createSaleAdjustment(input: AdjustmentInput, operatorId: n
       ...replacementLines.map(line => ({ adjustmentId, saleItemId: null, productId: line.productId, titleSnapshot: line.titleSnapshot, quantity: line.quantity, unitPrice: line.unitPrice, direction: "replacement" as const })),
     ];
     await tx.insert(saleAdjustmentItems).values(adjustmentItems);
+    const financialAmount = Math.max(0, adjustmentAmount);
+    if (financialAmount > 0) {
+      const payments = await tx.select().from(salePayments).where(eq(salePayments.saleId, input.saleId));
+      const paymentIds = payments.map(payment => payment.id);
+      const priorReversals = paymentIds.length ? await tx.select().from(paymentReversals).where(inArray(paymentReversals.paymentId, paymentIds)) : [];
+      let remainingFinancial = financialAmount;
+      const reversalRows = [];
+      for (const payment of payments) {
+        if (remainingFinancial <= 0) break;
+        const reversed = priorReversals.filter(reversal => reversal.paymentId === payment.id).reduce((sum, reversal) => sum + toCents(reversal.amount), 0);
+        const available = Math.max(0, toCents(payment.amount) - reversed);
+        const reversalAmount = Math.min(available, remainingFinancial);
+        if (reversalAmount > 0) {
+          reversalRows.push({ paymentId: payment.id, adjustmentId, amount: money(reversalAmount), status: "pending_provider" as const, providerReference: null, reason });
+          remainingFinancial -= reversalAmount;
+        }
+      }
+      if (remainingFinancial > 0) throw new TRPCError({ code: "CONFLICT", message: "Não há saldo financeiro disponível para esta reversão." });
+      if (reversalRows.length) await tx.insert(paymentReversals).values(reversalRows);
+    }
     const adjustedQuantity = [...alreadyReturned.values()].reduce((sum, value) => sum + value, 0) + returnedLines.reduce((sum, line) => sum + line.quantity, 0);
     const totalQuantity = originalItems.reduce((sum, item) => sum + item.quantity, 0);
     const nextStatus = input.operation === "cancel" || (adjustedQuantity >= totalQuantity && input.operation !== "exchange") ? (input.operation === "cancel" ? "cancelled" : "refunded") : "partially_refunded";
