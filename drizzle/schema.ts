@@ -121,6 +121,28 @@ export const cashSessions = mysqlTable("cash_sessions", {
   closingNotes: text("closingNotes"),
 }, table => [index("cash_sessions_terminal_idx").on(table.terminalId), index("cash_sessions_status_idx").on(table.status)]);
 
+export const cashClosureReports = mysqlTable("cash_closure_reports", {
+  id: int("id").autoincrement().primaryKey(),
+  cashSessionId: int("cashSessionId").notNull().unique(),
+  terminalId: int("terminalId").notNull(),
+  closedBy: int("closedBy").notNull(),
+  expectedCash: decimal("expectedCash", { precision: 12, scale: 2 }).notNull(),
+  expectedDebit: decimal("expectedDebit", { precision: 12, scale: 2 }).notNull(),
+  expectedCredit: decimal("expectedCredit", { precision: 12, scale: 2 }).notNull(),
+  expectedPix: decimal("expectedPix", { precision: 12, scale: 2 }).notNull(),
+  expectedOther: decimal("expectedOther", { precision: 12, scale: 2 }).notNull(),
+  expectedTotal: decimal("expectedTotal", { precision: 12, scale: 2 }).notNull(),
+  countedCash: decimal("countedCash", { precision: 12, scale: 2 }).notNull(),
+  countedDebit: decimal("countedDebit", { precision: 12, scale: 2 }).notNull(),
+  countedCredit: decimal("countedCredit", { precision: 12, scale: 2 }).notNull(),
+  countedPix: decimal("countedPix", { precision: 12, scale: 2 }).notNull(),
+  countedOther: decimal("countedOther", { precision: 12, scale: 2 }).notNull(),
+  countedTotal: decimal("countedTotal", { precision: 12, scale: 2 }).notNull(),
+  differenceTotal: decimal("differenceTotal", { precision: 12, scale: 2 }).notNull(),
+  closingNotes: text("closingNotes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+}, table => [index("cash_closure_terminal_idx").on(table.terminalId), index("cash_closure_closed_by_idx").on(table.closedBy)]);
+
 export const sales = mysqlTable("sales", {
   id: int("id").autoincrement().primaryKey(),
   receiptNumber: varchar("receiptNumber", { length: 40 }).notNull().unique(),

@@ -1,12 +1,47 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { cashSessions, posTerminals } from "../drizzle/schema";
+import { cashClosureReports, cashSessions, paymentReversals, salePayments, sales, posTerminals } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
 
 export const CASH_HEARTBEAT_INTERVAL_SECONDS = 20;
 export const CASH_HEARTBEAT_TIMEOUT_SECONDS = 90;
+export const CASH_PAYMENT_METHODS = ["cash", "debit", "credit", "pix", "other"] as const;
+export type CashPaymentMethod = (typeof CASH_PAYMENT_METHODS)[number];
+export type CashPaymentCount = Partial<Record<CashPaymentMethod, number | string>>;
+
+function cents(value: number | string) {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe valores de fechamento válidos." });
+  return Math.round(parsed * 100);
+}
+
+function moneyFromCents(value: number) {
+  return (value / 100).toFixed(2);
+}
+
+export function calculateCashClosureTotals(
+  openingAmount: number | string,
+  payments: Array<{ id: number; method: CashPaymentMethod; amount: number | string }>,
+  reversals: Array<{ paymentId: number; amount: number | string }>,
+) {
+  const expected = Object.fromEntries(CASH_PAYMENT_METHODS.map(method => [method, 0])) as Record<CashPaymentMethod, number>;
+  expected.cash = cents(openingAmount);
+  for (const payment of payments) expected[payment.method] += cents(payment.amount);
+  for (const reversal of reversals) {
+    const payment = payments.find(item => item.id === reversal.paymentId);
+    if (payment) expected[payment.method] -= cents(reversal.amount);
+  }
+  const total = CASH_PAYMENT_METHODS.reduce((sum, method) => sum + expected[method], 0);
+  return { ...Object.fromEntries(CASH_PAYMENT_METHODS.map(method => [method, moneyFromCents(expected[method])])), total: moneyFromCents(total) } as Record<CashPaymentMethod, string> & { total: string };
+}
+
+export function calculateCountedTotals(counted: CashPaymentCount) {
+  const values = Object.fromEntries(CASH_PAYMENT_METHODS.map(method => [method, moneyFromCents(cents(counted[method] ?? 0))])) as Record<CashPaymentMethod, string>;
+  const total = CASH_PAYMENT_METHODS.reduce((sum, method) => sum + cents(values[method]), 0);
+  return { ...values, total: moneyFromCents(total) } as Record<CashPaymentMethod, string> & { total: string };
+}
 
 export function assertCashCloseAccess(openedBy: number, actorId: number, isAdmin = false) {
   if (!isAdmin && openedBy !== actorId) throw new TRPCError({ code: "FORBIDDEN", message: "A sessão de caixa pertence a outro operador." });
@@ -110,12 +145,48 @@ export async function heartbeatCash(input: { sessionId: number; sessionKey: stri
   return { success: true, heartbeatAt, timeoutSeconds: CASH_HEARTBEAT_TIMEOUT_SECONDS } as const;
 }
 
-export async function closeCash(input: { sessionId: number; closingAmount: number | string; closingNotes?: string | null }, actorId: number, isAdmin = false) {
+export async function closeCash(input: { sessionId: number; closingAmount?: number | string; countedPayments?: CashPaymentCount; closingNotes?: string | null }, actorId: number, isAdmin = false) {
   const db = await requireDb();
   const current = await db.select().from(cashSessions).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open"))).limit(1);
   if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Caixa aberto não encontrado." });
   assertCashCloseAccess(current[0].openedBy, actorId, isAdmin);
-  await db.update(cashSessions).set({ status: "closed", closedBy: actorId, closingAmount: amount(input.closingAmount), closingNotes: input.closingNotes?.trim() || null, closedAt: new Date() }).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open")));
+  const payments = await db.select({ id: salePayments.id, method: salePayments.method, amount: salePayments.amount }).from(salePayments).innerJoin(sales, eq(salePayments.saleId, sales.id)).where(eq(sales.cashSessionId, input.sessionId));
+  const paymentIds = payments.map(payment => payment.id);
+  const reversals = paymentIds.length ? await db.select({ paymentId: paymentReversals.paymentId, amount: paymentReversals.amount }).from(paymentReversals).where(inArray(paymentReversals.paymentId, paymentIds)) : [];
+  const expected = calculateCashClosureTotals(current[0].openingAmount, payments, reversals);
+  const counted = calculateCountedTotals(input.countedPayments ?? { cash: input.closingAmount ?? 0 });
+  const difference = moneyFromCents(cents(counted.total) - cents(expected.total));
+  const closure = await db.transaction(async tx => {
+    await tx.insert(cashClosureReports).values({
+      cashSessionId: input.sessionId,
+      terminalId: current[0].terminalId,
+      closedBy: actorId,
+      expectedCash: expected.cash,
+      expectedDebit: expected.debit,
+      expectedCredit: expected.credit,
+      expectedPix: expected.pix,
+      expectedOther: expected.other,
+      expectedTotal: expected.total,
+      countedCash: counted.cash,
+      countedDebit: counted.debit,
+      countedCredit: counted.credit,
+      countedPix: counted.pix,
+      countedOther: counted.other,
+      countedTotal: counted.total,
+      differenceTotal: difference,
+      closingNotes: input.closingNotes?.trim() || null,
+    });
+    await tx.update(cashSessions).set({ status: "closed", closedBy: actorId, closingAmount: counted.cash, closingNotes: input.closingNotes?.trim() || null, closedAt: new Date() }).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open")));
+    return { expected, counted, difference };
+  });
   await writeAccessAudit({ userId: actorId, action: "pos.cash_closed", success: true, details: { sessionId: input.sessionId, terminalId: current[0].terminalId } });
-  return { success: true } as const;
+  await writeAccessAudit({ userId: actorId, action: "pos.cash_closure_reported", success: true, details: { sessionId: input.sessionId, difference: closure.difference } });
+  return { success: true, sessionId: input.sessionId, ...closure } as const;
+}
+
+export async function getCashClosureReport(sessionId: number) {
+  const db = await requireDb();
+  const report = await db.select().from(cashClosureReports).where(eq(cashClosureReports.cashSessionId, sessionId)).limit(1);
+  if (!report[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Relatório de fechamento não encontrado." });
+  return report[0];
 }

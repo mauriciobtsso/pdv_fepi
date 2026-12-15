@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TRPCError } from "@trpc/server";
-import { assertCashCloseAccess, assertCashOpenAllowed, assertFreshCashHeartbeat, CASH_HEARTBEAT_TIMEOUT_SECONDS } from "./pos";
+import { assertCashCloseAccess, assertCashOpenAllowed, assertFreshCashHeartbeat, calculateCashClosureTotals, calculateCountedTotals, CASH_HEARTBEAT_TIMEOUT_SECONDS } from "./pos";
 import { validatePaymentPlan } from "./sales";
 import { allocatePaymentReversals, calculateAdjustmentAmount, calculateNextSaleStatus } from "./adjustments";
 
@@ -54,7 +54,7 @@ describe("políticas automatizadas do PDV e caixa", () => {
     expect(calculateNextSaleStatus("cancel", 1, 1)).toBe("cancelled");
   });
 
-  it("distribui reversões entre pagamentos sem ultrapassar seus saldos", () => {
+	it("distribui reversões entre pagamentos sem ultrapassar seus saldos", () => {
     expect(allocatePaymentReversals(
       [{ id: 1, amount: 60 }, { id: 2, amount: 40 }],
       [],
@@ -65,10 +65,28 @@ describe("políticas automatizadas do PDV e caixa", () => {
       [{ paymentId: 1, amount: 50 }],
       5000,
     )).toEqual([{ paymentId: 1, amount: 1000 }, { paymentId: 2, amount: 4000 }]);
-    expect(errorCode(() => allocatePaymentReversals([{ id: 1, amount: 10 }], [], 1001))).toBe("CONFLICT");
-  });
+		expect(errorCode(() => allocatePaymentReversals([{ id: 1, amount: 10 }], [], 1001))).toBe("CONFLICT");
+	});
 
-  it("mantém as regras de idempotência e permissões como contratos explícitos", () => {
+	it("calcula o esperado por meio, incluindo abertura e reversão", () => {
+		expect(calculateCashClosureTotals(
+		"10.00",
+		[
+			{ id: 1, method: "cash", amount: "25.10" },
+			{ id: 2, method: "credit", amount: "40.00" },
+			{ id: 3, method: "pix", amount: "5.55" },
+		],
+		[{ paymentId: 2, amount: "10.00" }],
+		)).toEqual({ cash: "35.10", debit: "0.00", credit: "30.00", pix: "5.55", other: "0.00", total: "70.65" });
+	});
+
+	it("normaliza valores contados e permite calcular a divergência", () => {
+		const counted = calculateCountedTotals({ cash: "35.00", debit: 0, credit: "31.00", pix: 5.55, other: 1 });
+		expect(counted).toEqual({ cash: "35.00", debit: "0.00", credit: "31.00", pix: "5.55", other: "1.00", total: "72.55" });
+		expect((Number(counted.total) - 70.65).toFixed(2)).toBe("1.90");
+	});
+
+	it("mantém as regras de idempotência e permissões como contratos explícitos", () => {
     const sameIdempotencyKey = "pdv-venda-00000001";
     expect(sameIdempotencyKey.length).toBeGreaterThanOrEqual(12);
     expect(errorCode(() => assertCashCloseAccess(1, 2))).toBe("FORBIDDEN");

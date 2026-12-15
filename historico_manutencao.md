@@ -1029,3 +1029,28 @@ O terminal `HOM-PDV-MXP50AY6` foi localizado e inativado pela API oficial, perma
 As sessões de autenticação do usuário de teste ID `30001` foram revogadas com o motivo controlado `homologacao_higienizada`, resultando em zero sessões ativas. A atribuição do perfil temporário foi removida. Foram encontrados dois perfis temporários sem atribuições (`homologacao.catalogo.leitura.*`), e ambos foram removidos junto com suas associações de permissões; nenhum perfil padrão ou usuário real foi afetado.
 
 O usuário de homologação e seu histórico permanecem cadastrados para auditoria, enquanto o terminal, caixas, sessões e perfis temporários não podem mais ser usados acidentalmente na operação. A etapa de higienização foi concluída e o próximo passo é avançar para o fechamento de caixa com total esperado por meio de pagamento, valor contado, divergência e auditoria.
+
+
+## 2026-12-15 — Melhoria do fechamento de caixa
+
+Foi implementado o fechamento por meio de pagamento. O backend agora calcula o total esperado por dinheiro, débito, crédito, PIX e outros meios, considerando o valor de abertura e abatendo as reversões financeiras vinculadas aos pagamentos da sessão. O operador informa os valores contados por meio, e o sistema calcula o total contado e a diferença total (`contado - esperado`).
+
+Foi criada a tabela `cash_closure_reports`, com uma linha única por sessão, contendo valores esperados, contados, totais, diferença, operador, terminal, observação e timestamp. O fechamento persiste o relatório na mesma transação que encerra a sessão e registra os eventos de auditoria `pos.cash_closed` e `pos.cash_closure_reported`. Também foi adicionada a consulta protegida `pos.closureReport`.
+
+A tela de PDV passou a exibir cinco campos de conferência — dinheiro, débito, crédito, PIX e outros — e apresenta o relatório do último fechamento com esperado, contado e diferença por método. A compatibilidade com o campo legado `closingAmount` foi mantida no serviço para transições controladas.
+
+### Testes e validações
+
+Foram adicionados testes determinísticos para abertura, pagamentos por método, reversão, normalização dos valores contados e cálculo de divergência.
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- `pnpm drizzle-kit check`: não executado nesta sandbox porque `DATABASE_URL` não está disponível; nenhuma conexão ou alteração foi feita no TiDB real.
+
+A migration `0015_cash_closure_reports.sql` foi revisada para conter somente a criação da tabela e seus índices, sem repetir alterações de migrations anteriores. Ela ainda não foi aplicada ao TiDB real. A aplicação controlada, verificação das colunas e homologação persistente devem ocorrer somente após autorização explícita.
+
+### Estado da etapa
+
+A implementação local e os testes automatizados da melhoria foram concluídos. Próxima etapa: publicar a alteração, aplicar a migration 0015 de forma controlada após autorização e homologar um fechamento real com valores contados, relatório persistido, diferença e auditoria.
