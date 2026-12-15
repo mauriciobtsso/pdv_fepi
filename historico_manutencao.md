@@ -1,3 +1,391 @@
+# Histórico de manutenção
+
+> **Regra permanente de preservação:** este arquivo é o diário de bordo oficial da estrutura, das manutenções, das atualizações, das decisões, dos testes, das limitações e dos próximos passos do projeto. Nenhuma IA, agente, automação ou pessoa deve apagar, substituir, resumir ou reordenar entradas existentes. Antes de editar, deve consultar o histórico Git, preservar todo o conteúdo anterior e acrescentar uma nova entrada datada; se houver divergência, deve manter ambas as versões e registrar a recuperação. Nunca usar comandos destrutivos ou sobrescrever este arquivo sem revisão comparativa.
+
+<!-- RECUPERACAO_HISTORICO_GIT_INICIO -->
+## Registro de recuperação histórica — 2026-12-15
+
+A comparação de todas as versões disponíveis no Git identificou que blocos históricos de 2026-12-14 e do início de 2026-12-15 haviam sido removidos em compactações anteriores. Os blocos abaixo foram recuperados literalmente das versões versionadas correspondentes, em ordem cronológica. Os registros que já estavam no arquivo foram preservados sem substituição.
+
+## 2026-12-14 — Fundação e primeiro módulo
+
+### Pedido
+
+Iniciar o desenvolvimento do ERP + PDV da Livraria Ramiro Gama. Começar pela arquitetura e pelo primeiro módulo funcional.
+
+### Ações
+
+- Criei o projeto `fepierp`.
+- Ativei backend e banco gerenciado.
+- Li o template, o guia Web e os manifestos existentes.
+- Mantive o OAuth do template.
+- Criei `architecture.md`.
+- Criei `requirements.md`.
+- Criei este histórico.
+- Modelei produtos, estoque e auditoria.
+- Criei consultas paginadas.
+- Criei busca e filtros.
+- Criei cadastro e edição de produtos.
+- Criei o painel inicial.
+
+### Erros e falhas
+
+- A inspeção direta dos estilos do site da FEPI retornou HTTP 403.
+- Não recebi a logomarca oficial no projeto.
+
+### Solução
+
+- Usei uma paleta inicial aproximada.
+- Marquei o símbolo visual como provisório.
+- Deixei a troca da marca para uma etapa com ativo oficial.
+
+### Testes planejados
+
+- `pnpm check`.
+- `pnpm test`.
+- `pnpm build`.
+- Migração em banco isolado.
+- Verificação HTTP do health check.
+- Verificação HTTP da rota de catálogo.
+
+### Riscos pendentes
+
+- O banco gerenciado é compartilhado entre desenvolvimento e produção.
+- Ainda não validei dados reais do MarketUP.
+- Ainda não validei as pastas do Google Drive.
+- O fluxo de venda ainda não existe.
+- A autenticação local ainda não existe.
+- A homologação em aparelhos físicos ainda não existe.
+
+### Evidências obtidas nesta etapa
+
+- `pnpm check` passou.
+- `pnpm test` passou com 6 arquivos e 114 testes.
+- `pnpm build` passou.
+- A migração `0001_purple_titanium_man.sql` foi gerada e aplicada.
+- O health check respondeu `{"status":"ok"}`.
+- O manifesto `/manus-routes.json` respondeu JSON válido.
+- A rota `/catalogo` respondeu HTTP 200.
+- O servidor Webdev ficou ativo na porta 3000.
+- O build emitiu avisos não bloqueantes sobre o script de configuração do template e o tamanho do bundle.
+
+### Estado de entrega
+
+A fundação e o primeiro módulo estão implementados no ambiente do projeto. A etapa não inclui checkpoint publicado, venda real, homologação física ou integração externa concluída.
+
+## 2026-12-14 — Autenticação e controle de usuários
+
+### Pedido
+
+Implementar autenticação e controle de usuários para o PDV sobre o OAuth existente. Documentar a arquitetura.
+
+### Ações
+
+- Ampliei o schema com estado de conta, perfis e permissões.
+- Criei relações entre usuários, perfis e permissões.
+- Criei convites individuais com expiração e uso único.
+- Criei auditoria de acesso.
+- Criei procedures tRPC administrativos.
+- Bloqueei contas suspensas nos procedimentos protegidos.
+- Criei a tela `/usuarios`.
+- Adicionei busca, filtro e paginação de usuários.
+- Adicionei ativação, suspensão e atribuição de perfil.
+- Adicionei criação de perfis e seleção de permissões.
+- Adicionei criação e listagem de convites pendentes.
+- Atualizei arquitetura, requisitos e README.
+
+### Erros e falhas
+
+- A primeira checagem encontrou booleano em coluna de auditoria inteira.
+- A primeira tentativa de inserção também revelou o contrato inteiro do schema.
+- Não houve falha após a correção.
+
+### Solução
+
+- Mantive booleano na função interna de auditoria.
+- Converti o valor para `1` ou `0` antes da escrita MySQL.
+- Mantive o fluxo local por OAuth.
+
+### Testes executados
+
+- `pnpm check` passou após a correção.
+
+### Evidências obtidas
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0002_moaning_menace.sql`.
+- O health check respondeu `{"status":"ok"}`.
+- O manifesto respondeu HTTP 200 e incluiu `/usuarios`.
+- A rota `/usuarios` respondeu HTTP 200.
+- O teste direcionado cobriu conta ativa, conta suspensa e papel administrativo.
+
+### Riscos pendentes
+
+- O fluxo ainda depende do OAuth institucional do template.
+- Login local, recuperação, SMS e TOTP não foram implementados.
+- A matriz fina ainda precisa ser aplicada em cada módulo de negócio.
+- A política de retenção e revogação deve ser validada pela FEPI.
+- O token de convite precisa ser distribuído por canal institucional seguro.
+- O build ainda emite aviso não bloqueante sobre o script de configuração do template e o tamanho do bundle.
+
+## 2026-12-14 — Permissões finas, terminais e caixa
+
+### Pedido
+
+Aplicar permissões finas nos módulos existentes. Depois implementar PDVs, terminais e caixa.
+
+### Ações
+
+- Criei middleware de autorização por código de permissão.
+- Protegi catálogo com `catalog.read` e `catalog.write`.
+- Protegi usuários e perfis com `users.manage`.
+- Criei `pos.manage` para gerenciar terminais.
+- Apliquei `pos.open` às consultas operacionais e ao caixa.
+- Atualizei os vínculos dos perfis padrão.
+- Modelei terminais e sessões de caixa.
+- Implementei cadastro de terminal.
+- Implementei ativação e inativação de terminal.
+- Implementei abertura de caixa.
+- Implementei fechamento de caixa.
+- Impedi mais de um caixa aberto no mesmo terminal.
+- Impedi inativar terminal com caixa aberto.
+- Registrei eventos operacionais na auditoria de acesso.
+- Criei a tela `/pdv`.
+- Atualizei menu, manifesto, painel e documentação.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0003_curious_beast.sql`.
+- Health check respondeu HTTP 200.
+- Manifesto respondeu HTTP 200 e incluiu `/pdv`.
+- Rota `/pdv` respondeu HTTP 200.
+
+### Riscos pendentes
+
+- O fluxo de venda ainda não existe.
+- Pagamentos, comprovantes e idempotência ainda não existem.
+- O papel técnico `admin` ainda tem acesso amplo durante a transição.
+- A matriz final de responsáveis e perfis deve ser validada pela FEPI.
+- O módulo ainda não foi homologado em terminais físicos.
+
+## 2026-12-14 — Vendas, pagamentos e comprovantes
+
+### Pedido
+
+Construir o fluxo de vendas. Depois implementar pagamentos e comprovantes.
+
+### Ações
+
+- Modelei vendas, itens e pagamentos.
+- Criei chave de idempotência única por venda.
+- Criei carrinho visual no PDV.
+- Adicionei busca de produtos disponíveis.
+- Exigi terminal e caixa abertos para vender.
+- Validei estoque disponível dentro de transação.
+- Baixei estoque ao concluir a venda.
+- Registrei pagamentos em dinheiro, débito, crédito, PIX e outro meio.
+- Validei que os pagamentos totalizam a venda.
+- Gerei número único de comprovante.
+- Criei consulta do comprovante com itens e pagamentos.
+- Adicionei impressão visual do comprovante.
+- Registrei conclusão da venda na auditoria de acesso.
+- Atualizei a arquitetura, os requisitos e o README.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0004_graceful_zodiak.sql`.
+- Health check respondeu HTTP 200.
+- Manifesto respondeu HTTP 200.
+- `/pdv` respondeu HTTP 200.
+
+### Riscos pendentes
+
+- A interface atual confirma um meio de pagamento por venda; o backend já aceita múltiplos pagamentos.
+- Parcelamento, pagamentos mistos e conciliação ainda precisam de interface própria.
+- Cancelamento, estorno, troca e devolução ainda não existem.
+- Integrações com adquirência e emissão fiscal ainda não foram validadas.
+- O comprovante atual é operacional e não substitui documento fiscal.
+
+## 2026-12-14 — Pagamentos múltiplos
+
+### Pedido
+
+Adicionar suporte a múltiplos pagamentos na mesma venda. Informar o próximo passo pela ordem de prioridade.
+
+### Ações
+
+- Substituí o pagamento único por uma lista de pagamentos.
+- Permiti dividir o total entre PIX, dinheiro, débito, crédito e outro meio.
+- Adicionei inclusão e remoção de pagamentos no checkout.
+- Mostrei total pago e valor restante.
+- Bloqueei confirmação com diferença ou excesso.
+- Mantive a validação no backend e a idempotência da venda.
+- Atualizei arquitetura, requisitos e README.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- A interface usa o endpoint transacional já validado para gravar todos os pagamentos.
+
+### Próximo passo prioritário
+
+Implementar cancelamento, estorno, troca e devolução com trilha de auditoria, reversão transacional de estoque e regras de autorização. Esse bloco vem antes de integrações externas e relatórios financeiros porque protege a consistência das vendas já registradas.
+
+### Riscos pendentes
+
+- Parcelamento ainda não foi implementado.
+- Integrações com adquirência e emissão fiscal ainda não foram validadas.
+
+## 2026-12-14 — Cancelamento, estorno, troca e devolução
+
+### Pedido
+
+Implementar as quatro operações de pós-venda.
+
+### Ações
+
+- Modelei ajustes de venda e itens ajustados.
+- Implementei cancelamento da venda inteira.
+- Implementei estorno parcial por item.
+- Implementei devolução parcial por item.
+- Implementei troca com itens devolvidos e itens de reposição.
+- Reverti e baixei estoque na mesma transação.
+- Impedi ajuste acima da quantidade ainda disponível.
+- Exigi motivo, operador e chave de idempotência.
+- Adicionei ações ao comprovante visual.
+- Registrei as operações na auditoria de acesso.
+- Atualizei arquitetura e requisitos.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0005_sleepy_maria_hill.sql`.
+
+### Limitações
+
+- A reversão financeira real ainda não chama adquirente ou gateway.
+- A operação registra o valor do ajuste, mas a devolução do dinheiro depende da integração de pagamento.
+- A tela de troca seleciona um item de reposição por operação; o backend aceita mais de um.
+
+### Próximo passo prioritário
+
+Integrar parcelamento e reversão financeira aos meios de pagamento autorizados, sem avançar para integrações externas não validadas pela FEPI.
+
+## 2026-12-15 — Parcelamento e reversão financeira
+
+### Pedido
+
+Integrar parcelamento e reversão financeira aos meios de pagamento autorizados.
+
+### Ações
+
+- Adicionei parcelas aos pagamentos da venda.
+- Permiti de 1 a 24 parcelas para crédito.
+- Mantive PIX, dinheiro, débito e outro meio à vista.
+- Criei o livro de reversões financeiras.
+- Vinculei reversão ao pagamento e ao ajuste original.
+- Registrei valor, motivo, operador e estado da reversão.
+- Mostrei parcelas e estado da reversão no comprovante.
+- Mantive estado `pending_provider` sem simular adquirente.
+- Atualizei arquitetura, requisitos e README.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `pnpm build` passou.
+- `pnpm db:push` gerou e aplicou `0006_complex_salo.sql`.
+
+### Limitações
+
+- Nenhum provedor financeiro autorizado foi configurado.
+- A aplicação registra a solicitação de reversão, mas não chama adquirente, gateway ou PIX externo.
+- A conclusão financeira depende das credenciais, contratos e regras aprovadas pela FEPI.
+
+### Próximo passo prioritário
+
+Configurar um provedor financeiro autorizado e implementar o adaptador real de autorização, consulta e estorno, com reconciliação e evidência de resposta.
+
+## 2026-12-15 — Reforço da matriz fina de permissões
+
+### Pedido
+
+Reforçar a matriz fina de permissões nos módulos existentes, após concluir parcelamento e reversão financeira.
+
+### Ações
+
+- Adicionei permissões separadas para consulta de usuários, gestão de perfis e gestão de convites.
+- Separei no PDV consulta de terminais, abertura e fechamento de caixa, vendas, ajustes de pós-venda e gestão de terminais.
+- Criei `permissionProcedureAny` para aceitar a permissão refinada ou o código legado equivalente durante a migração.
+- Atualizei os perfis padrão, mantendo o administrador com acesso amplo e o operador com capacidades operacionais explícitas.
+- Ajustei a interface para ocultar ações de usuários, perfis, convites, abertura e fechamento de caixa sem a permissão correspondente.
+- Atualizei `requirements.md`, `architecture.md` e `README.md`.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- `git diff --check` passou.
+- Não foi necessária nova migração: o catálogo de permissões é sincronizado por `ensureAccessCatalog` e os novos códigos são aditivos.
+
+### Limitações e riscos
+
+- Os códigos legados `users.manage` e `pos.open` continuam aceitos temporariamente para não interromper perfis já atribuídos.
+- A matriz ainda precisa ser aplicada a relatórios, auditorias consultáveis e futuros módulos de consignação, fiscal e financeiro.
+- A definição de responsáveis institucionais, retenção e revogação de convites continua pendente da FEPI.
+
+### Próximo passo prioritário
+
+Definir responsáveis institucionais e políticas de expiração, retenção e revogação de convites; depois controlar sessões únicas por operador e terminal antes da integração financeira externa.
+
+## 2026-12-15 — Sessões únicas e heartbeat do caixa
+
+### Pedido
+
+Implementar controle de sessões únicas por operador e terminal, com heartbeat para impedir vendas em sessões abandonadas.
+
+### Ações
+
+- Adicionei `sessionKey` aleatória e `lastHeartbeatAt` às sessões de caixa.
+- Impedi uma segunda sessão aberta no mesmo terminal ou para o mesmo operador.
+- Criei o procedimento `pos.heartbeat`, validando chave e operador proprietário.
+- Configurei heartbeat da interface a cada 20 segundos.
+- Defini expiração operacional após 90 segundos sem heartbeat.
+- Bloqueei vendas quando o operador não é o dono da sessão ou quando o heartbeat expirou.
+- Exibi sessão stale como `Heartbeat expirado` e removi essa sessão do fluxo de novas vendas.
+- Mantive o fechamento explícito de sessões stale, sem encerramento automático financeiro.
+- Criei e apliquei `drizzle/0007_nifty_nemesis.sql`, com preenchimento de chaves para sessões históricas antes de tornar o campo obrigatório.
+- Atualizei README, arquitetura e requisitos.
+
+### Testes e evidências
+
+- `pnpm check` passou.
+- `pnpm test` passou com 7 arquivos e 118 testes.
+- Migração `0007_nifty_nemesis.sql` aplicada com `pnpm db:migrate`.
+- A migração foi revisada para não apagar nem invalidar caixas históricos.
+
+### Limitações e riscos
+
+- A regra de unicidade por operador e terminal é validada na aplicação; ainda não há índice condicional de banco para sessões abertas.
+- Não existe encerramento automático de sessão stale, porque isso poderia afetar a prestação de contas do caixa.
+- O heartbeat depende da aba do PDV permanecer ativa; a venda continua protegida no backend quando a aba é fechada ou perde conectividade.
+
+### Próximo passo prioritário
+
+Adicionar testes específicos de concorrência para abertura de caixa e heartbeat stale e, em seguida, definir a política institucional para recuperação e fechamento de sessões abandonadas.
+<!-- RECUPERACAO_HISTORICO_GIT_FIM -->
 
 ## 2026-12-15 — Preparação para deploy no Render
 
