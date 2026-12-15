@@ -854,3 +854,29 @@ Foi realizada homologação de leitura no Render, sem cadastrar, editar, importa
 ### Estado da etapa 2
 
 A consulta, busca, paginação, filtros de situação/consignação e leitura de estoque foram homologadas. Permanecem pendentes os fluxos persistentes de cadastro, edição, importação/reimportação MarketUP, relatório de divergências e auditoria de alterações; eles devem ser executados com dados de teste autorizados para não alterar o catálogo real sem controle.
+
+## 2026-12-15 — Cadastro, edição e auditoria do catálogo — etapa 2
+
+### Cadastro persistente
+
+Foi cadastrado um produto identificado explicitamente como `HOMOLOGAÇÃO FEPI - Produto de teste`, sem ISBN, EAN, SKU ou código de barras real, com preço de venda `1,00`, estoque total `3`, reservado `0`, consignado `0`, origem de homologação e localização de teste. A aplicação confirmou o salvamento e a busca retornou o produto com `3 disponível`.
+
+### Edição persistente
+
+O produto de homologação foi editado para `HOMOLOGAÇÃO FEPI - Produto de teste editado` e localização `HOMOLOGACAO-EDITADO`. A interface informou `Produto atualizado` e uma nova consulta confirmou os valores persistidos, mantendo o estoque em `3`.
+
+### Auditoria de alterações
+
+A consulta somente leitura ao TiDB confirmou dois registros em `product_audit_log` para o produto de homologação: uma ação `created` e uma ação `updated`. O registro de atualização contém `beforeData` e `afterData`, permitindo comprovar a mudança do título e da localização, além de preservar os valores de estoque. O backend possui a tabela de auditoria, mas ainda não há uma tela publicada para consulta desses registros.
+
+### Relatório de divergências
+
+O menu `Relatórios` do Render continua marcado como `EM BREVE` e aponta para a página inicial; não existe uma rota de relatório de divergências publicada. O importador MarketUP calcula um relatório transitório com `created`, `updated`, `ignored` e `errors`, mas não persiste esse relatório em tabela nem oferece uma tela histórica. Não havia planilha MarketUP disponível no workspace para uma execução adicional controlada. Portanto, o relatório de divergências ainda não foi homologado e deve ser implementado antes de marcar essa parte como concluída.
+
+### Limite e limpeza
+
+O produto de homologação permanece no catálogo para permitir inspeção e limpeza controlada. Ele não deve ser excluído sem confirmação específica, pois a exclusão é uma operação persistente; nenhum produto real foi alterado.
+
+### Estado da etapa 2
+
+Cadastro e edição persistentes foram homologados. A auditoria de backend foi confirmada por leitura direta, mas sua consulta pela interface está pendente. O relatório de divergências e o visualizador de auditoria permanecem como próximos itens de desenvolvimento.
