@@ -1266,3 +1266,10 @@ O CSS global passou a aplicar tokens de tema na raiz, `line-height` unitless, `t
 Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso já conhecido de bundle acima de 500 kB; `git diff --check` aprovado; novo `legacy-scan` com 0 findings nas 38 regras qualificadas.
 
 O plano vivo está em `modern_web_guidance_redesign.md`. A próxima frente é redesenhar o shell de navegação e revisar as telas por densidade, responsividade, estados de carregamento e acessibilidade visual.
+
+
+## 2026-12-15 — Refinamento do shell e navegação responsiva
+
+O shell autenticado foi refinado sem alteração da árvore de rotas: o item ativo agora expõe `aria-current="page"`, o título da rota móvel tem atualização anunciável e o cabeçalho móvel usa altura mínima e safe areas, evitando cortes em dispositivos com recortes ou barras do sistema. O skip link e o landmark principal permanecem ativos.
+
+As validações permaneceram aprovadas: `pnpm check`, 35 testes, `pnpm build` e `git diff --check`. A implementação visual continua em lotes para reduzir risco e manter cada avanço verificável.
