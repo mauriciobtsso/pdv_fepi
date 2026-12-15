@@ -1192,3 +1192,13 @@ A tela `/relatorios` agora exibe resumo financeiro, recebíveis por meio e rever
 - Nenhuma venda, sessão de caixa, estoque ou registro financeiro foi alterado durante a implementação.
 
 A próxima ação desta etapa é a homologação visual autenticada no Render, conferindo os novos cartões, recebíveis por meio, reversões por status e exportação CSV com filtros. A sessão anterior de homologação foi encerrada controladamente; portanto, a validação visual autenticada depende de uma nova sessão autorizada.
+
+## 2026-12-15 — Homologação visual dos relatórios financeiros
+
+A primeira entrega financeira foi homologada visualmente no Render após nova autenticação autorizada. A tela `/relatorios` carregou os novos cartões de resumo financeiro, a tabela de recebíveis por meio e a tabela de reversões por status sem erro.
+
+Com os filtros de 15/12/2026, operador `1` e terminal `1`, a tela apresentou os valores esperados: 2 vendas totalizando `R$ 746,00`, ajustes financeiros de `R$ 608,05`, vendas líquidas de `R$ 137,95` e recebível líquido de `R$ 137,95`. Por meio, dinheiro apresentou bruto de `R$ 373,00`, reversões de `R$ 235,05` e líquido de `R$ 137,95`; crédito apresentou bruto de `R$ 373,00`, reversões de `R$ 373,00` e líquido de `R$ 0,00`. As 9 reversões foram exibidas como pendentes no provedor, totalizando `R$ 608,05`.
+
+A paginação foi testada na tabela de reversões de estoque, avançando da página 1 para a página 2 de 20, com 499 registros totais. A exportação CSV filtrada foi executada com sucesso; o arquivo baixado continha as seções financeiras, recebíveis por meio, reversões por status, vendas, fechamentos, ajustes e auditoria PDV, com 39 linhas no conjunto filtrado.
+
+A homologação foi somente leitura e não alterou vendas, estoque, caixas, terminais ou registros financeiros. A entrega financeira detalhada está publicada e homologada no Render.
