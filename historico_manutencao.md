@@ -1305,3 +1305,13 @@ Ações de abertura, fechamento, ativação, inativação e heartbeat foram pres
 Durante a implementação, o `pnpm check` identificou um fechamento incompleto no novo contêiner responsivo da tabela de terminais. O fechamento foi corrigido imediatamente e o check voltou a passar. Nenhuma regra de negócio, migration, dado persistente ou homologação operacional foi alterada neste lote.
 
 Validações finais: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar PDV e caixa como revisados. A publicação no Render será acompanhada após o commit.
+
+## 2026-12-15 — Quarto lote de telas do redesign: relatórios e tabelas responsivas
+
+Foi concluída a modernização visual da tela de relatórios operacionais, preservando os filtros de período, operador e terminal, a consulta consolidada, a paginação backend das seções de maior volume e a exportação CSV já homologada. O cabeçalho recebeu hierarquia tipográfica e largura responsiva mais adequadas, e os filtros de data e identificadores passaram a ter alvos maiores e rótulos explícitos.
+
+Os estados de consolidação e erro foram reforçados com feedback visual e semântico. Os cartões de resumo e métricas financeiras passaram a usar superfícies e tokens coerentes com o restante do redesign, mantendo os valores de vendas, pagamentos, fechamentos, ajustes, auditoria, reversões e recebível líquido. As tabelas agregadas e paginadas receberam regiões de rolagem horizontal nomeadas e focáveis, preservando a leitura em 320 px e em dispositivos móveis. Os controles de paginação receberam alvos maiores e nomes acessíveis para página anterior e próxima página.
+
+Nenhuma procedure, filtro, cálculo financeiro, paginação, exportação, migration ou dado persistente foi alterado. A implementação foi exclusivamente visual e semântica.
+
+Validações: `pnpm check` aprovado; 8 arquivos e 35 testes aprovados; `pnpm build` aprovado com o aviso informativo conhecido de bundle acima de 500 kB; `git diff --check` aprovado; `legacy-scan` com 0 achados nas 38 regras qualificadas. O checklist vivo foi atualizado para marcar relatórios e tabelas responsivas como revisados. A publicação no Render será acompanhada após o commit.
