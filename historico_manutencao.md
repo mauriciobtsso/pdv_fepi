@@ -918,3 +918,45 @@ A rotina segura encontrou somente o produto de homologação ID `30001`, com tí
 A persistência e as consultas foram validadas localmente e no TiDB; ainda é necessária a homologação visual no Render das rotas `/relatorios` e `/auditoria-produtos`, da ausência do produto 30001 no catálogo publicado e da ausência de regressões no catálogo/estoque. Não havia uma planilha MarketUP real disponível para homologar uma nova importação controlada; portanto, o relatório persistente foi implementado, mas uma execução de importação com divergências reais continua pendente.
 
 **Observação permanente:** `historico_manutencao.md` é o diário oficial da estrutura, manutenção, decisões, testes, limitações e próximos passos. Nenhuma IA deve apagá-lo, substituí-lo, resumir seu conteúdo ou reordenar entradas; novas informações devem ser acrescentadas ao final.
+
+
+## 2026-12-15 — Homologação de usuários, perfis, convites e auditoria — etapa 3
+
+A etapa 3 foi homologada contra o Render publicado no commit `a90c3bc`, usando a API HTTP autenticada e o usuário administrativo já existente. Nenhuma credencial, senha, token ou connection string foi registrada neste diário ou mantida no repositório.
+
+### Reconciliação controlada da migration 0014
+
+O executor de migrations havia registrado `0014_operator_invite_revocation` como aplicada, mas a coluna não existia fisicamente em `operator_invites` no TiDB. A causa foi tratada sem `db:push`, reset, `DROP` ou operação destrutiva genérica: após inspeção somente leitura, foi aplicada diretamente e uma única vez a alteração prevista na migration:
+
+- `ALTER TABLE operator_invites ADD COLUMN revokedAt timestamp`;
+- criação do índice `operator_invites_revoked_idx` em `revokedAt`.
+
+A confirmação posterior por `SHOW COLUMNS` mostrou `revokedAt` como `timestamp`, nula e indexada. A migration `0014_operator_invite_revocation.sql` permanece versionada para instalações novas; a correção física foi necessária apenas para reconciliar o banco real que já tinha o registro lógico da migration.
+
+### Resultados funcionais
+
+- Usuário de homologação ID `30001` foi localizado e permaneceu ativo, sem alterar usuários reais.
+- Foi criado e atribuído um perfil temporário contendo somente `catalog.read`.
+- `catalog.list` retornou HTTP 200 para o usuário de teste.
+- `catalog.create` retornou HTTP 403 com a mensagem de ausência de `catalog.write`.
+- `users.list` retornou HTTP 403 com a mensagem de ausência de `users.read`/`users.manage`.
+- Foi criado um convite temporário, revogado pelo fluxo administrativo e confirmado como ausente na lista de convites pendentes.
+- Um segundo convite controlado foi criado e teve somente seu `expiresAt` ajustado para o passado; a consulta de pendentes não o retornou (`pendingContainsExpired: false`).
+- Uma tentativa de login com senha inválida retornou HTTP 401.
+
+### Auditoria de acesso
+
+A leitura direta e somente leitura de `access_audit_log` confirmou registros dos eventos esperados: `login.success`, `login.failed`, `login.conflict`, `profile.created`, `user.profile_assigned`, `invite.created` e `invite.revoked`, com sucesso coerente com cada operação. A auditoria de login permanece implementada em `server/_core/localAuthRoutes.ts`; os eventos administrativos permanecem implementados no fluxo de usuários.
+
+### Verificações finais
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 6 arquivos e 23 testes.
+- `pnpm build`: aprovado; permanece apenas o aviso informativo de chunk maior que 500 kB.
+- `pnpm drizzle-kit check`: aprovado com conexão temporária protegida.
+- `git diff --check`: aprovado.
+- O executor temporário de homologação, que continha credenciais transitórias, foi removido antes do encerramento e não está no Git.
+
+### Estado da etapa 3
+
+Usuários, perfis, permissões finas, criação/atribuição de perfil, convite, expiração, revogação, bloqueio de ações administrativas e auditoria de acesso foram homologados. Permanecem como dados controlados de teste o perfil temporário criado e o convite expirado/revogado, sem impacto sobre produtos ou usuários reais.
