@@ -1145,3 +1145,29 @@ As tabelas operacionais passaram a usar paginação local de 25 registros por p�
 - `git diff --check`: aprovado.
 
 A alteração está pronta para publicação no Render. A etapa 4 continua temporariamente postergada.
+
+
+## 2026-12-15 — Encerramento da etapa 4 — homologação de PDV e caixa
+
+A etapa 4 foi encerrada formalmente após a revisão da homologação persistente, da correção de autorização de fechamento e da suíte automatizada. O ambiente publicado permanece no Render, com o serviço `fepi-erp-pdv` em `live` no commit `2ea808f`, que contém a correção de propriedade de sessão, o fechamento por meio de pagamento e os relatórios operacionais posteriores.
+
+### Checklist encerrada
+
+- Cadastro, ativação e inativação controlada de terminal.
+- Abertura de caixa com valor inicial.
+- Heartbeat oficial e bloqueio de sessão abandonada.
+- Impedimento de dois caixas no mesmo terminal e de caixas simultâneos para o mesmo operador.
+- Venda condicionada a sessão válida e estoque disponível.
+- Pagamentos múltiplos e parcelamento de crédito.
+- Comprovante e impressão pela interface.
+- Cancelamento, estorno, troca e devolução.
+- Reversão de estoque e pagamentos, com idempotência e auditoria.
+- Fechamento com valores esperados por meio, valores contados, diferença, relatório persistido e auditoria.
+- Restrição de fechamento ao operador proprietário, com exceção administrativa explícita.
+- Nenhum caixa de homologação aberto ao final e terminal de homologação mantido inativo.
+
+### Evidências finais
+
+A homologação persistente anteriormente registrada confirmou os fluxos no Render e reconciliou os estoques de teste sem excluir produtos. A publicação posterior confirmou que a correção de autorização de fechamento chegou ao serviço ativo. A execução final local apresentou `pnpm check` aprovado, 8 arquivos de teste aprovados, 35 testes aprovados, `pnpm build` aprovado e `git diff --check` aprovado. Permanece apenas o aviso informativo de bundle frontend acima de 500 kB.
+
+A etapa 4 está concluída. Integrações reais de adquirente, PIX, emissão fiscal e liquidação financeira externa continuam fora do escopo desta homologação, pois os meios de pagamento foram testados como registros operacionais internos. A próxima frente do projeto pode seguir para relatórios financeiros detalhados, mantendo a etapa 5 como camada operacional ativa.
