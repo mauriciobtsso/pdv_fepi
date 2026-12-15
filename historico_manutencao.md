@@ -765,3 +765,13 @@ Após o deploy do commit `85d850f`, o Render estava saudável e `/api/health` re
 ### Estado e pendência adicional
 
 A consulta somente leitura mostrou que a migration `0009_institution_settings.sql` e a tabela `institution_settings` também não estão presentes no banco, embora registros históricos anteriores afirmassem que essa etapa havia sido aplicada. A `0009` permanece pendente de autorização separada porque, além de criar a tabela, contém carga inicial de dados institucionais. O login deve ser retestado após a correção da `0010`.
+
+## 2026-12-15 — Aplicação autorizada da migration 0009
+
+Após autorização explícita, foi executado somente o SQL versionado de `drizzle/0009_institution_settings.sql` no TiDB real. Não foi usado `db:push`, reset, `DROP` ou qualquer operação destrutiva.
+
+A tabela `institution_settings` foi criada com 21 colunas, a chave primária `institution_settings_id` e os índices `institution_settings_cnpj_idx` e `institution_settings_cnpj_unique`. Foi inserido o registro institucional esperado: Federação Espírita Piauiense / Livraria Ramiro Gama, CNPJ `09590068000142`, endereço em Teresina/PI, telefone institucional, e-mail, site e Instagram conforme o SQL versionado.
+
+O hash SHA-256 da migration `0009_institution_settings.sql` (`d0fd5d6edef0207eb40a3d637c5a9e113a9529b881d25f19737ec95a574e65c4`) foi registrado em `__drizzle_migrations`. A consulta de validação confirmou a estrutura, os índices, o registro institucional e o registro da migration. `pnpm drizzle-kit check` também retornou `Everything's fine`.
+
+O arquivo temporário de conexão foi protegido e removido após a operação. Nenhuma credencial foi registrada no projeto, no Git, no diário ou na resposta.
