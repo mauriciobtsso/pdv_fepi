@@ -1202,3 +1202,17 @@ Com os filtros de 15/12/2026, operador `1` e terminal `1`, a tela apresentou os 
 A paginação foi testada na tabela de reversões de estoque, avançando da página 1 para a página 2 de 20, com 499 registros totais. A exportação CSV filtrada foi executada com sucesso; o arquivo baixado continha as seções financeiras, recebíveis por meio, reversões por status, vendas, fechamentos, ajustes e auditoria PDV, com 39 linhas no conjunto filtrado.
 
 A homologação foi somente leitura e não alterou vendas, estoque, caixas, terminais ou registros financeiros. A entrega financeira detalhada está publicada e homologada no Render.
+
+## 2026-12-15 — Conciliação financeira diária e CSV aprimorado
+
+Foi implementado e publicado o segundo incremento financeiro, sem migration e sem alteração de dados persistentes. A consulta consolidada agora agrupa por data as vendas, pagamentos, ajustes, reversões e recebíveis líquidos, permitindo uma conciliação diária coerente com os filtros de período, operador e terminal.
+
+A tela `/relatorios` passou a exibir a tabela `Conciliação financeira diária`. A exportação CSV foi aprimorada para usar datas ISO-8601 em vendas, fechamentos, ajustes e auditoria. Os fechamentos exportados agora incluem, além do esperado, contado e diferença totais, os pares esperado/contado de dinheiro, débito, crédito, PIX e outros meios.
+
+### Homologação publicada
+
+O commit `d6d13cf feat: adiciona conciliacao financeira diaria` foi publicado no Render pelo deploy `dep-dcgqt9eq1p3s73djvf2g`, confirmado como `live`. A tela autenticada exibiu para o conjunto homologado a data `2026-12-15`, 2 vendas, bruto de `R$ 746,00`, ajustes de `R$ 608,05`, reversões de `R$ 608,05` e recebível líquido de `R$ 137,95`.
+
+O CSV atualizado foi baixado e conferido. Ele apresentou a linha de conciliação diária, datas ISO-8601 e o fechamento com `R$ 100,00/R$ 98,75` no meio dinheiro, além dos demais meios zerados. A homologação foi somente leitura e não alterou vendas, estoque, caixas, terminais ou registros financeiros.
+
+As validações locais permaneceram aprovadas: `pnpm check`, 35 testes, `pnpm build` e `git diff --check`. A próxima prioridade é avaliar paginação financeira no backend para conjuntos maiores e, depois, consolidar uma visão de fechamento por terminal e operador.
