@@ -788,3 +788,13 @@ No Render (`https://pdv-fepi.onrender.com`), foi feita validação funcional com
 ### Próximos testes da etapa
 
 Ainda devem ser homologados o conflito de login em outro dispositivo, encerramento controlado da sessão anterior, heartbeat da sessão de autenticação, sincronização de logout entre abas e comportamento em viewport móvel.
+
+## 2026-12-15 — Conflito de login e encerramento controlado de sessão
+
+O conflito foi testado no Render mantendo a sessão do dispositivo A ativa e usando um novo identificador local de dispositivo para a segunda tentativa de login. O backend retornou `SESSION_CONFLICT` e a interface exibiu a sessão ativa, o dispositivo e a última atividade, sem expor tokens.
+
+Na sequência, foi acionada a opção **Encerrar sessão anterior e entrar**. O dispositivo B entrou normalmente no painel. A consulta somente leitura ao TiDB confirmou duas evidências: a sessão anterior ficou inativa com motivo `login_concorrente_confirmado` e a nova sessão ficou como a única sessão ativa. Nenhuma credencial foi registrada.
+
+### Próximos testes da etapa
+
+Continuam pendentes o heartbeat da sessão de autenticação, a sincronização de logout entre abas e o comportamento em viewport móvel.
