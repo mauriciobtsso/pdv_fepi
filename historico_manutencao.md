@@ -832,3 +832,25 @@ No Render, com sessão administrativa autenticada, a rota `/instituicao` carrego
 A consulta opcional de CEP via ViaCEP foi executada com sucesso. Ela preencheu o formulário com `Rua Olavo Bilac` e `Centro`, sem gravar automaticamente. Após recarregar a página, os valores persistidos permaneceram `R. Olavo Bilac` e `Centro (Sul)`, confirmando que a consulta externa não alterou o banco.
 
 Não foram acionados `Salvar cadastro`, `Restaurar teste` ou `Excluir cadastro` nesta homologação inicial: salvar poderia gerar alteração/auditoria mesmo com os mesmos dados, e restaurar/excluir são operações persistentes. O CRUD completo permanece pendente de confirmação específica e dados de teste autorizados.
+
+### Status da checklist
+
+A etapa 1 — homologação inicial da tela `/instituicao` — foi marcada como concluída. A ressalva do CRUD persistente permanece registrada como atividade separada, sem bloquear a conclusão da homologação inicial.
+
+## 2026-12-15 — Validação de catálogo e estoque — etapa 2
+
+Foi realizada homologação de leitura no Render, sem cadastrar, editar, importar ou excluir produtos.
+
+### Resultados
+
+- A consulta sem filtro retornou `2.370 produto(s) encontrado(s)` em `198` páginas, com `12` itens por página.
+- A paginação avançou da página 1 (`1–12`) para a página 2 (`13–24`) e trocou corretamente os resultados.
+- A busca por título `Violetas na Janela` retornou 2 produtos correspondentes, em uma única página.
+- O seletor de situação apresentou `Qualquer situação`, `Disponível` e `Inativo`.
+- O filtro de consignação foi aplicado e retornou zero produtos para a combinação testada, coerente com o painel que informa zero itens em consignação.
+- A busca por `Sexo e Obsessão` retornou um produto com `6 disponível`, `6 total` e `0 reservado`, confirmando a exibição do estoque individual.
+- O painel inicial continua exibindo `2.370` produtos cadastrados, `4.714` unidades em estoque, `4.714` disponíveis para venda e `0` em consignação.
+
+### Estado da etapa 2
+
+A consulta, busca, paginação, filtros de situação/consignação e leitura de estoque foram homologadas. Permanecem pendentes os fluxos persistentes de cadastro, edição, importação/reimportação MarketUP, relatório de divergências e auditoria de alterações; eles devem ser executados com dados de teste autorizados para não alterar o catálogo real sem controle.
