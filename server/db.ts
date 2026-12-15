@@ -21,9 +21,13 @@ function isReadStatement(query: unknown): boolean {
 }
 
 function createDb(uri: string) {
+  const requiresTiDbTls = /tidbcloud\.com/i.test(uri);
   const pool = mysql.createPool({
     uri,
     connectionLimit: 10,
+    ...(requiresTiDbTls
+      ? { ssl: { rejectUnauthorized: true } }
+      : {}),
     // mysql2 closes idle connections only when maxIdle is below connectionLimit.
     maxIdle: 5,
     idleTimeout: IDLE_TIMEOUT_MS,
