@@ -22,6 +22,37 @@ async function requireDb() {
 function money(cents: number) { return (cents / 100).toFixed(2); }
 function toCents(value: number | string) { return Math.round(Number(value) * 100); }
 
+export function calculateAdjustmentAmount(operation: AdjustmentInput["operation"], returnedCents: number, replacementCents: number) {
+  return operation === "exchange" ? returnedCents - replacementCents : returnedCents;
+}
+
+export function calculateNextSaleStatus(operation: AdjustmentInput["operation"], adjustedQuantity: number, totalQuantity: number) {
+  return operation === "cancel" || (adjustedQuantity >= totalQuantity && operation !== "exchange")
+    ? (operation === "cancel" ? "cancelled" : "refunded")
+    : "partially_refunded";
+}
+
+export function allocatePaymentReversals(
+  payments: Array<{ id: number; amount: number | string }>,
+  priorReversals: Array<{ paymentId: number; amount: number | string }>,
+  financialAmount: number,
+) {
+  let remaining = financialAmount;
+  const allocations: Array<{ paymentId: number; amount: number }> = [];
+  for (const payment of payments) {
+    if (remaining <= 0) break;
+    const reversed = priorReversals.filter(reversal => reversal.paymentId === payment.id).reduce((sum, reversal) => sum + toCents(reversal.amount), 0);
+    const available = Math.max(0, toCents(payment.amount) - reversed);
+    const reversalAmount = Math.min(available, remaining);
+    if (reversalAmount > 0) {
+      allocations.push({ paymentId: payment.id, amount: reversalAmount });
+      remaining -= reversalAmount;
+    }
+  }
+  if (remaining > 0) throw new TRPCError({ code: "CONFLICT", message: "Não há saldo financeiro disponível para esta reversão." });
+  return allocations;
+}
+
 export async function createSaleAdjustment(input: AdjustmentInput, operatorId: number) {
   const db = await requireDb();
   const key = input.idempotencyKey.trim();
@@ -86,7 +117,7 @@ export async function createSaleAdjustment(input: AdjustmentInput, operatorId: n
       if ((updateResult[0] as { affectedRows?: number } | undefined)?.affectedRows !== 1) throw new TRPCError({ code: "CONFLICT", message: `O estoque de ${line.titleSnapshot} mudou. Consulte novamente.` });
     }
 
-    const adjustmentAmount = input.operation === "exchange" ? returnedCents - replacementCents : returnedCents;
+    const adjustmentAmount = calculateAdjustmentAmount(input.operation, returnedCents, replacementCents);
     const adjustmentInsert = await tx.insert(saleAdjustments).values({ saleId: input.saleId, idempotencyKey: key, operation: input.operation, operatorId, amount: money(adjustmentAmount), reason });
     const adjustmentId = Number(adjustmentInsert[0].insertId);
     const adjustmentItems = [
@@ -99,24 +130,13 @@ export async function createSaleAdjustment(input: AdjustmentInput, operatorId: n
       const payments = await tx.select().from(salePayments).where(eq(salePayments.saleId, input.saleId));
       const paymentIds = payments.map(payment => payment.id);
       const priorReversals = paymentIds.length ? await tx.select().from(paymentReversals).where(inArray(paymentReversals.paymentId, paymentIds)) : [];
-      let remainingFinancial = financialAmount;
-      const reversalRows = [];
-      for (const payment of payments) {
-        if (remainingFinancial <= 0) break;
-        const reversed = priorReversals.filter(reversal => reversal.paymentId === payment.id).reduce((sum, reversal) => sum + toCents(reversal.amount), 0);
-        const available = Math.max(0, toCents(payment.amount) - reversed);
-        const reversalAmount = Math.min(available, remainingFinancial);
-        if (reversalAmount > 0) {
-          reversalRows.push({ paymentId: payment.id, adjustmentId, amount: money(reversalAmount), status: "pending_provider" as const, providerReference: null, reason });
-          remainingFinancial -= reversalAmount;
-        }
-      }
-      if (remainingFinancial > 0) throw new TRPCError({ code: "CONFLICT", message: "Não há saldo financeiro disponível para esta reversão." });
+      const allocations = allocatePaymentReversals(payments, priorReversals, financialAmount);
+      const reversalRows = allocations.map(allocation => ({ paymentId: allocation.paymentId, adjustmentId, amount: money(allocation.amount), status: "pending_provider" as const, providerReference: null, reason }));
       if (reversalRows.length) await tx.insert(paymentReversals).values(reversalRows);
     }
     const adjustedQuantity = [...alreadyReturned.values()].reduce((sum, value) => sum + value, 0) + returnedLines.reduce((sum, line) => sum + line.quantity, 0);
     const totalQuantity = originalItems.reduce((sum, item) => sum + item.quantity, 0);
-    const nextStatus = input.operation === "cancel" || (adjustedQuantity >= totalQuantity && input.operation !== "exchange") ? (input.operation === "cancel" ? "cancelled" : "refunded") : "partially_refunded";
+    const nextStatus = calculateNextSaleStatus(input.operation, adjustedQuantity, totalQuantity);
     await tx.update(sales).set({ status: nextStatus }).where(eq(sales.id, input.saleId));
     return { adjustmentId, saleId: input.saleId, amount: money(adjustmentAmount), alreadyProcessed: false };
   });

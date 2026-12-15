@@ -8,6 +8,22 @@ import { writeAccessAudit } from "./users";
 export const CASH_HEARTBEAT_INTERVAL_SECONDS = 20;
 export const CASH_HEARTBEAT_TIMEOUT_SECONDS = 90;
 
+export function assertCashCloseAccess(openedBy: number, actorId: number, isAdmin = false) {
+  if (!isAdmin && openedBy !== actorId) throw new TRPCError({ code: "FORBIDDEN", message: "A sessão de caixa pertence a outro operador." });
+}
+
+export function assertCashOpenAllowed(terminalActive: boolean, terminalHasOpenSession: boolean, operatorHasOpenSession: boolean) {
+  if (!terminalActive) throw new TRPCError({ code: "NOT_FOUND", message: "Terminal ativo não encontrado." });
+  if (terminalHasOpenSession) throw new TRPCError({ code: "CONFLICT", message: "Este terminal já possui um caixa aberto." });
+  if (operatorHasOpenSession) throw new TRPCError({ code: "CONFLICT", message: "Este operador já possui um caixa aberto em outro terminal." });
+}
+
+export function assertFreshCashHeartbeat(lastHeartbeatAt: Date | null, now = Date.now()) {
+  if (!lastHeartbeatAt || now - lastHeartbeatAt.getTime() > CASH_HEARTBEAT_TIMEOUT_SECONDS * 1000) {
+    throw new TRPCError({ code: "CONFLICT", message: "A sessão de caixa expirou. Atualize o PDV ou reabra a sessão." });
+  }
+}
+
 async function requireDb() {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Banco de dados indisponível." });
@@ -74,11 +90,9 @@ export async function updateTerminalStatus(terminalId: number, status: "active" 
 export async function openCash(input: { terminalId: number; openingAmount: number | string }, actorId: number) {
   const db = await requireDb();
   const terminal = await db.select().from(posTerminals).where(and(eq(posTerminals.id, input.terminalId), eq(posTerminals.status, "active"))).limit(1);
-  if (!terminal[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Terminal ativo não encontrado." });
   const existing = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
-  if (existing[0]) throw new TRPCError({ code: "CONFLICT", message: "Este terminal já possui um caixa aberto." });
   const operatorSession = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.openedBy, actorId), eq(cashSessions.status, "open"))).limit(1);
-  if (operatorSession[0]) throw new TRPCError({ code: "CONFLICT", message: "Este operador já possui um caixa aberto em outro terminal." });
+  assertCashOpenAllowed(Boolean(terminal[0]), Boolean(existing[0]), Boolean(operatorSession[0]));
   const sessionKey = randomBytes(32).toString("base64url");
   const result = await db.insert(cashSessions).values({ terminalId: input.terminalId, openedBy: actorId, sessionKey, openingAmount: amount(input.openingAmount), lastHeartbeatAt: new Date() });
   const sessionId = Number(result[0].insertId);
@@ -96,10 +110,11 @@ export async function heartbeatCash(input: { sessionId: number; sessionKey: stri
   return { success: true, heartbeatAt, timeoutSeconds: CASH_HEARTBEAT_TIMEOUT_SECONDS } as const;
 }
 
-export async function closeCash(input: { sessionId: number; closingAmount: number | string; closingNotes?: string | null }, actorId: number) {
+export async function closeCash(input: { sessionId: number; closingAmount: number | string; closingNotes?: string | null }, actorId: number, isAdmin = false) {
   const db = await requireDb();
   const current = await db.select().from(cashSessions).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open"))).limit(1);
   if (!current[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Caixa aberto não encontrado." });
+  assertCashCloseAccess(current[0].openedBy, actorId, isAdmin);
   await db.update(cashSessions).set({ status: "closed", closedBy: actorId, closingAmount: amount(input.closingAmount), closingNotes: input.closingNotes?.trim() || null, closedAt: new Date() }).where(and(eq(cashSessions.id, input.sessionId), eq(cashSessions.status, "open")));
   await writeAccessAudit({ userId: actorId, action: "pos.cash_closed", success: true, details: { sessionId: input.sessionId, terminalId: current[0].terminalId } });
   return { success: true } as const;

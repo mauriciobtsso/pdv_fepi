@@ -987,3 +987,34 @@ A auditoria de acesso confirmou os eventos `pos.terminal_created`, `pos.terminal
 ### Estado da etapa 4
 
 Cadastro e ativação de terminal, abertura de caixa, heartbeat, bloqueio de venda com sessão abandonada, fechamento, venda com estoque, pagamentos múltiplos, parcelamento, comprovante, cancelamento, estorno, troca, devolução, reversão de estoque e auditoria foram homologados. O estoque final dos produtos utilizados foi reconciliado aos valores anteriores conhecidos e todas as sessões de homologação estão fechadas. Permanecem fora desta homologação integrações reais de adquirente, PIX, emissão fiscal e liquidação financeira externa; os pagamentos foram registrados como meios operacionais internos de teste.
+
+
+## 2026-12-15 — Fortalecimento dos testes automatizados do PDV
+
+Foi iniciada e concluída a etapa de fortalecimento automatizado dos fluxos de PDV e caixa. As regras determinísticas foram extraídas para funções testáveis sem conexão real com o TiDB, mantendo a validação persistente no código de produção.
+
+### Cobertura adicionada
+
+A nova suíte cobre abertura somente em terminal ativo, impedimento de dois caixas no mesmo terminal, impedimento de um operador abrir caixas simultâneos, heartbeat dentro do prazo, bloqueio de sessão abandonada, pagamentos múltiplos, parcelamento somente em crédito, soma exata dos pagamentos, desconto inválido, estados de cancelamento/estorno/devolução/troca, alocação de reversões entre pagamentos e rejeição de reversão acima do saldo disponível.
+
+Também foi criado teste de autorização por perfil: o operador com `pos.sell` pode vender, mas não gerenciar terminal; o perfil de consulta pode consultar caixa, mas não vender; e o administrador ativo acessa as operações. Os testes existentes de proteção de procedimentos continuam sendo executados em conjunto.
+
+### Correção de segurança
+
+Foi corrigida uma lacuna no fechamento de caixa. Antes, `closeCash` verificava apenas se a sessão estava aberta; agora exige que o operador seja o proprietário da sessão, permitindo exceção somente para administrador. O router tRPC passa explicitamente o papel administrativo ao serviço. Heartbeat e venda já mantinham a validação do operador proprietário.
+
+### Resultado das verificações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 33 testes.
+- `pnpm build`: aprovado; permanece somente o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- Nenhuma migration ou alteração de banco foi necessária nesta etapa.
+
+### Estado da etapa
+
+A cobertura automatizada das regras centrais de PDV, caixa, pagamentos, ajustes, reversões e permissões foi concluída. A validação de persistência real continua coberta pela homologação realizada no Render na etapa anterior; a nova correção de fechamento deve ser publicada e retestada no Render antes de ser considerada ativa em produção.
+
+### Próxima etapa recomendada
+
+Publicar a correção no Render e repetir um teste HTTP controlado de fechamento com operador proprietário, operador diferente e administrador. Em seguida, avançar para a melhoria do fechamento de caixa, incluindo total esperado por meio de pagamento, valor contado, divergência, relatório e auditoria do fechamento.

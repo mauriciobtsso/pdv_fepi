@@ -1,10 +1,10 @@
-import { and, desc, eq, gt, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { cashSessions, paymentReversals, products, saleItems, salePayments, sales } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
-import { CASH_HEARTBEAT_TIMEOUT_SECONDS } from "./pos";
+import { assertFreshCashHeartbeat } from "./pos";
 
 export type SaleInput = {
   terminalId: number;
@@ -31,6 +31,19 @@ function money(value: number) {
   return (value / 100).toFixed(2);
 }
 
+export function validatePaymentPlan(payments: SaleInput["payments"], subtotalCents: number, discountCents: number) {
+  for (const payment of payments) {
+    const installments = payment.installments ?? 1;
+    if (!Number.isInteger(installments) || installments < 1 || installments > 24) throw new TRPCError({ code: "BAD_REQUEST", message: "O parcelamento deve estar entre 1 e 24 parcelas." });
+    if (installments > 1 && payment.method !== "credit") throw new TRPCError({ code: "BAD_REQUEST", message: "Somente crédito pode ser parcelado nesta etapa." });
+  }
+  if (discountCents > subtotalCents) throw new TRPCError({ code: "BAD_REQUEST", message: "O desconto não pode superar o subtotal." });
+  const totalCents = subtotalCents - discountCents;
+  const paymentCents = payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
+  if (paymentCents !== totalCents) throw new TRPCError({ code: "BAD_REQUEST", message: "A soma dos pagamentos deve ser igual ao total da venda." });
+  return { totalCents, paymentCents };
+}
+
 function receiptNumber() {
   return `RG-${Date.now()}-${randomBytes(3).toString("hex").toUpperCase()}`;
 }
@@ -41,11 +54,6 @@ export async function createSale(input: SaleInput, operatorId: number) {
   if (key.length < 12 || key.length > 100) throw new TRPCError({ code: "BAD_REQUEST", message: "A chave de venda é inválida." });
   if (!input.items.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Adicione ao menos um item." });
   if (!input.payments.length) throw new TRPCError({ code: "BAD_REQUEST", message: "Informe ao menos um pagamento." });
-  for (const payment of input.payments) {
-    const installments = payment.installments ?? 1;
-    if (!Number.isInteger(installments) || installments < 1 || installments > 24) throw new TRPCError({ code: "BAD_REQUEST", message: "O parcelamento deve estar entre 1 e 24 parcelas." });
-    if (installments > 1 && payment.method !== "credit") throw new TRPCError({ code: "BAD_REQUEST", message: "Somente crédito pode ser parcelado nesta etapa." });
-  }
 
   const existing = await db.select({ id: sales.id, receiptNumber: sales.receiptNumber }).from(sales).where(eq(sales.idempotencyKey, key)).limit(1);
   if (existing[0]) return { saleId: existing[0].id, receiptNumber: existing[0].receiptNumber, alreadyProcessed: true };
@@ -53,9 +61,8 @@ export async function createSale(input: SaleInput, operatorId: number) {
   const session = await db.select({ id: cashSessions.id, terminalId: cashSessions.terminalId, openedBy: cashSessions.openedBy }).from(cashSessions).where(and(eq(cashSessions.id, input.cashSessionId), eq(cashSessions.terminalId, input.terminalId), eq(cashSessions.status, "open"))).limit(1);
   if (!session[0]) throw new TRPCError({ code: "CONFLICT", message: "Abra o caixa correto antes de registrar a venda." });
   if (session[0].openedBy !== operatorId) throw new TRPCError({ code: "FORBIDDEN", message: "A sessão de caixa está vinculada a outro operador." });
-  const heartbeatCutoff = new Date(Date.now() - CASH_HEARTBEAT_TIMEOUT_SECONDS * 1000);
-  const freshSession = await db.select({ id: cashSessions.id }).from(cashSessions).where(and(eq(cashSessions.id, input.cashSessionId), gt(cashSessions.lastHeartbeatAt, heartbeatCutoff))).limit(1);
-  if (!freshSession[0]) throw new TRPCError({ code: "CONFLICT", message: "A sessão de caixa expirou. Atualize o PDV ou reabra a sessão." });
+  const freshSession = await db.select({ lastHeartbeatAt: cashSessions.lastHeartbeatAt }).from(cashSessions).where(eq(cashSessions.id, input.cashSessionId)).limit(1);
+  assertFreshCashHeartbeat(freshSession[0]?.lastHeartbeatAt ?? null);
 
   const quantities = new Map<number, number>();
   for (const item of input.items) {
@@ -63,8 +70,6 @@ export async function createSale(input: SaleInput, operatorId: number) {
     quantities.set(item.productId, (quantities.get(item.productId) ?? 0) + item.quantity);
   }
   const discountCents = cents(input.discount ?? 0);
-  const paymentCents = input.payments.reduce((sum, payment) => sum + cents(payment.amount), 0);
-
   try {
     return await db.transaction(async tx => {
       const itemRows: Array<{ productId: number; titleSnapshot: string; unitPrice: number; quantity: number; lineTotal: number }> = [];
@@ -81,9 +86,7 @@ export async function createSale(input: SaleInput, operatorId: number) {
         if ((updateResult[0] as { affectedRows?: number } | undefined)?.affectedRows !== 1) throw new TRPCError({ code: "CONFLICT", message: `O estoque de ${product[0].title} mudou. Consulte novamente.` });
         itemRows.push({ productId, titleSnapshot: product[0].title, unitPrice, quantity, lineTotal });
       }
-      if (discountCents > subtotalCents) throw new TRPCError({ code: "BAD_REQUEST", message: "O desconto não pode superar o subtotal." });
-      const totalCents = subtotalCents - discountCents;
-      if (paymentCents !== totalCents) throw new TRPCError({ code: "BAD_REQUEST", message: "A soma dos pagamentos deve ser igual ao total da venda." });
+      const { totalCents } = validatePaymentPlan(input.payments, subtotalCents, discountCents);
       const receipt = receiptNumber();
       const saleResult = await tx.insert(sales).values({ receiptNumber: receipt, idempotencyKey: key, terminalId: input.terminalId, cashSessionId: input.cashSessionId, operatorId, customerName: input.customerName?.trim() || null, subtotal: money(subtotalCents), discount: money(discountCents), total: money(totalCents) });
       const saleId = Number(saleResult[0].insertId);
