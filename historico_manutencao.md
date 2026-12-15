@@ -149,3 +149,76 @@ O login positivo emitia o cookie `webdev_app_session`, mas `auth.me` falhava por
 ### Risco residual
 
 A nova senha administrativa deve ser mantida somente pelo responsável. Recuperação de senha, MFA e redefinição por e-mail continuam desabilitados até a validação de provedor e política institucional.
+
+## 2026-12-15 — Consolidação completa da implantação, diagnóstico e próximos passos
+
+### Escopo e premissas permanentes
+
+O projeto continua no repositório `mauriciobtsso/pdv_fepi`, branch `main`, com publicação no Render Free e banco MySQL-compatible externo no TiDB Cloud Starter. Todas as ferramentas, serviços e recursos utilizados devem permanecer gratuitos. Não devem ser criados recursos pagos no Render, no provedor de banco ou em qualquer integração externa sem autorização explícita do responsável.
+
+Credenciais, URLs completas de conexão, SESSION_SECRET, senhas administrativas e demais segredos não são registrados neste arquivo nem devem ser exibidos no chat. A aplicação permanece compatível com MySQL/TiDB; não foi autorizada migração para PostgreSQL. Integrações financeiras externas continuam sem simulação.
+
+### Linha do tempo dos erros encontrados
+
+1. O primeiro deploy ainda continha runtime OAuth/Manus e registrou que `MANUS_OAUTH_API_URL` não estava configurada.
+2. O OAuth Manus foi removido do runtime e substituído por autenticação local por e-mail e senha.
+3. O primeiro valor de senha de bootstrap foi rejeitado por ter menos de 12 caracteres.
+4. Após a correção da senha, o TiDB Cloud recusou a conexão com `Connections using insecure transport are prohibited`.
+5. O código do servidor foi corrigido para usar TLS validado quando a URL pertence ao TiDB Cloud.
+6. O deploy TLS iniciou, mas falhou porque a tabela `users` ainda não existia no banco.
+7. A tabela `users` foi criada para liberar o bootstrap inicial, mas o banco ainda permanecia sem as tabelas das demais migrations.
+8. O primeiro comando local `pnpm db:migrate` não aplicou o schema ao TiDB porque a variável `DATABASE_URL` não estava disponível naquele processo.
+9. Quando a URL foi fornecida explicitamente, o Drizzle Kit também revelou que sua configuração precisava de TLS.
+10. A migration foi executada parcialmente devido ao comportamento DDL não transacional do TiDB: algumas tabelas foram criadas, mas o controle do Drizzle ainda não tinha todas as etapas registradas.
+11. Após o login, o usuário era devolvido à tela de login. A causa foi o `auth.me` falhar ao consultar `operator_invites`, tabela que ainda não existia, e o frontend interpretar o erro como sessão ausente.
+12. Durante o diagnóstico foi identificado que `auth.me` estava retornando `passwordHash` e `passwordSalt` ao cliente. Essa exposição foi corrigida antes da conclusão.
+13. O Render inicialmente continuou usando o commit antigo porque o push havia sido feito somente para o remoto interno do projeto. O commit corretivo foi então enviado ao remoto GitHub real que alimenta o Render.
+
+### Correções realizadas
+
+- Remoção completa das dependências e rotas OAuth/Manus do runtime.
+- Implementação de login local, logout, hash scrypt, JWT em cookie HttpOnly e bootstrap idempotente do administrador.
+- Correção da conexão do servidor com TLS validado para TiDB Cloud.
+- Correção da configuração do Drizzle Kit para decompor a URL TiDB em host, porta, usuário, banco e TLS validado.
+- Aplicação controlada das migrations `0000` a `0008`, sem apagar dados existentes.
+- Conclusão do schema com 18 tabelas, incluindo usuários, permissões, perfis, convites, catálogo, terminais, caixa, vendas, pagamentos, ajustes e reversões.
+- Registro das migrations no controle `__drizzle_migrations`.
+- Redefinição controlada do hash e salt da conta administrativa existente, preservando e-mail, função e demais dados.
+- Correção do endpoint `auth.me` para remover `passwordHash` e `passwordSalt` da resposta pública autenticada.
+- Sincronização do commit corretivo com `mauriciobtsso/pdv_fepi` e publicação no Render Free.
+- Registro das ações e resultados neste arquivo sem inclusão de segredos.
+
+### Testes e evidências concluídos
+
+A disponibilidade pública foi validada com `GET /api/health`, retornando HTTP 200 e `{ "status": "ok" }`. A página pública retornou HTTP 200. O login com payload inválido retornou HTTP 400 e credenciais inválidas retornaram HTTP 401. A chamada `auth.me` sem sessão retornou usuário nulo. A rota administrativa `users.list` sem autorização foi bloqueada com HTTP 403.
+
+O login administrativo foi reproduzido no navegador sandbox. Após a conclusão do schema, o cookie de sessão foi emitido, aceito e mantido; o painel abriu com o administrador autenticado. A chamada `auth.me` autenticada passou a retornar HTTP 200 sem campos de senha. O painel exibiu a sessão protegida, o perfil Administrador e os dados iniciais do sistema.
+
+As verificações locais `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check` foram executadas com sucesso. A suíte automatizada passou com 3 arquivos e 16 testes. O Render confirmou deploy concluído, servidor ouvindo na porta 10000 e serviço disponível na URL pública configurada.
+
+### Estado atual
+
+O serviço está publicado no plano gratuito do Render e utiliza o TiDB Cloud Starter como banco MySQL-compatible externo. O login local e a sessão administrativa estão funcionando. O catálogo inicia vazio, sem produtos reais cadastrados. O painel inicial está disponível, mas as etapas operacionais de cadastro, perfis, terminais, caixa e vendas ainda precisam ser homologadas com dados institucionais de teste.
+
+O Render Free pode entrar em suspensão após inatividade e apresentar atraso no primeiro acesso. O TiDB Cloud Starter possui limites de cota, capacidade, conexões e retenção que devem ser acompanhados. Não há garantia de disponibilidade ou criticidade de produção em serviços gratuitos.
+
+A recuperação de senha, MFA, SMS, e-mail transacional, pagamentos reais, emissão fiscal, integrações bancárias e qualquer provedor externo continuam desabilitados quando não existe provedor gratuito efetivamente validado e política institucional aprovada. Contas compartilhadas não devem ser utilizadas como padrão.
+
+### Próximos passos prioritários, todos sob o perfil gratuito
+
+1. Confirmar no GitHub e no Render que o serviço continua na branch `main`, no plano Free e sem recursos pagos.
+2. Monitorar a cota gratuita e a suspensão automática do Render, sem ativar upgrade ou instância paga.
+3. Criar uma rotina gratuita e segura de backup/exportação do TiDB, verificando limites do plano Starter e retenção possível.
+4. Executar homologação do login, logout, expiração de sessão, múltiplas abas e acesso em celular, sem registrar credenciais.
+5. Inicializar e validar perfis e permissões finas com usuários individuais de teste, convites temporários e auditoria.
+6. Cadastrar somente dados institucionais autorizados de teste no catálogo e validar busca, paginação, estoque e auditoria.
+7. Homologar terminais, abertura e fechamento de caixa, heartbeat, vendas, múltiplos pagamentos, comprovantes, cancelamentos, estornos, trocas e devoluções.
+8. Verificar consistência das migrations antes de qualquer alteração futura; novas migrations devem ser versionadas, aplicadas com TLS e conferidas no `__drizzle_migrations`.
+9. Implementar monitoramento gratuito e não invasivo de health check, sem expor dados pessoais ou segredos nos logs.
+10. Só avaliar recuperação de senha, MFA, e-mail, SMS, pagamentos, emissão fiscal ou outras integrações depois de validar provedor, custo zero, limites, segurança e política institucional.
+
+Nenhum dos próximos passos deve criar cobrança, mudar o banco para PostgreSQL, expor segredos, simular integração financeira ou ativar plano pago sem autorização explícita.
+
+### Commits e sincronização
+
+A correção TLS foi registrada no commit `0d1b6a7`. A documentação dos testes, a preservação do histórico e a correção final de sessão, schema e exposição de campos sensíveis foram registradas em commits posteriores e sincronizadas com o GitHub real `mauriciobtsso/pdv_fepi`, branch `main`. O commit corretivo final publicado no Render é `77d77dd`.
