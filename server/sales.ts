@@ -1,7 +1,7 @@
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { cashSessions, paymentReversals, products, saleItems, salePayments, sales } from "../drizzle/schema";
+import { cashSessions, institutionSettings, paymentReversals, posTerminals, products, saleItems, salePayments, sales, users } from "../drizzle/schema";
 import { getDb } from "./db";
 import { writeAccessAudit } from "./users";
 import { assertFreshCashHeartbeat } from "./pos";
@@ -107,14 +107,22 @@ export async function createSale(input: SaleInput, operatorId: number) {
 
 export async function getSaleReceipt(saleId: number) {
   const db = await requireDb();
-  const sale = await db.select().from(sales).where(eq(sales.id, saleId)).limit(1);
-  if (!sale[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
-  const [items, payments, reversals] = await Promise.all([
+  const saleResult = await db.select({
+    sale: sales,
+    operator: { id: users.id, name: users.name, email: users.email },
+    terminal: { id: posTerminals.id, code: posTerminals.code, name: posTerminals.name },
+  }).from(sales)
+    .leftJoin(users, eq(users.id, sales.operatorId))
+    .leftJoin(posTerminals, eq(posTerminals.id, sales.terminalId))
+    .where(eq(sales.id, saleId)).limit(1);
+  if (!saleResult[0]) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
+  const [items, payments, reversals, institution] = await Promise.all([
     db.select().from(saleItems).where(eq(saleItems.saleId, saleId)),
     db.select().from(salePayments).where(eq(salePayments.saleId, saleId)),
     db.select().from(paymentReversals).innerJoin(salePayments, eq(paymentReversals.paymentId, salePayments.id)).where(eq(salePayments.saleId, saleId)),
+    db.select().from(institutionSettings).limit(1),
   ]);
-  return { sale: sale[0], items, payments, reversals };
+  return { sale: saleResult[0].sale, operator: saleResult[0].operator, terminal: saleResult[0].terminal, institution: institution[0] ?? null, items, payments, reversals };
 }
 
 export async function listRecentSales(input: { page: number; pageSize: number }) {

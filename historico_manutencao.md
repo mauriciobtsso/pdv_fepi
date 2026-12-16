@@ -1433,3 +1433,23 @@ A homologação visual autenticada da alternância no Render permanece para a pr
 ### Próxima prioridade técnica
 
 Com o redesign funcionalmente encerrado e a alternância de tema disponível, a próxima prioridade será retomar as etapas técnicas do projeto e implementar a impressão de comprovante de venda em formato de cupom para impressora térmica. O escopo deverá preservar a venda já registrada e conter somente os dados essenciais do cupom, com layout de largura reduzida, impressão por CSS/HTML, identificação da FEPI/Livraria Ramiro Gama, número e data da venda, operador/terminal quando aplicável, itens, quantidades, valores, subtotal, descontos ou ajustes, total, formas de pagamento, parcelas quando houver e mensagem operacional. A implementação deverá ser planejada antes de alterar o fluxo publicado e não deverá simular emissão fiscal ou integração com impressora sem validação específica.
+
+## 2026-12-16 — Implementação da impressão térmica do cupom de venda
+
+Foi iniciada e concluída a primeira implementação da impressão de comprovante em formato de cupom para impressora térmica, preservando o fluxo de venda, os contratos tRPC, a idempotência, os pagamentos, o estoque e os ajustes pós-venda. Nenhuma migration ou alteração de dados persistentes foi necessária.
+
+A consulta protegida `pos.receipt` continua somente leitura e passou a retornar também os dados do operador, terminal e cadastro institucional quando disponíveis. A tela do PDV mantém o cartão visual do comprovante e agora oferece a ação `Imprimir cupom`, sem imprimir a interface inteira.
+
+O cupom usa uma área de impressão dedicada e CSS `@media print` com página de 80 mm, conteúdo útil de 72 mm, fonte monoespaçada, separadores tracejados e ocultação da interface administrativa durante a impressão. O conteúdo essencial inclui identificação da instituição, indicação `CUPOM DE VENDA · NÃO FISCAL`, número do comprovante, data/hora, operador, terminal, cliente quando informado, itens com quantidade/preço unitário/total, subtotal, desconto quando houver, total, formas de pagamento, parcelas de crédito, status de venda quando diferente de concluída e mensagem operacional.
+
+A solução não simula emissão fiscal, não chama impressora específica, não cria integração externa e depende do diálogo de impressão do navegador/sistema operacional, sendo compatível com impressoras térmicas configuradas como impressora padrão ou selecionadas pelo usuário.
+
+### Validações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece somente o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- `legacy-scan`: aprovado com 0 findings, 52 regras, 38 guias e 107 arquivos examinados.
+
+A homologação visual e física do cupom ainda é pendente no Render e em uma impressora térmica real ou emulação de impressão, incluindo conferência de largura, quebra de títulos longos, alinhamento monetário, parcelas e comportamento de venda com desconto/ajuste. Nenhuma venda, estoque, caixa, terminal ou registro financeiro foi criado ou alterado nesta etapa.

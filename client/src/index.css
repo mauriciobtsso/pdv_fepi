@@ -173,6 +173,35 @@
   .skeleton-surface { animation: none; background: var(--muted); }
 }
 
+.thermal-print-root { display: none; }
+
+@media print {
+  @page { size: 80mm auto; margin: 0; }
+  html, body { width: 80mm; min-width: 0; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .thermal-print-root,
+  .thermal-print-root * { visibility: visible !important; }
+  .thermal-print-root {
+    display: block !important;
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 72mm;
+    padding: 4mm;
+    background: #fff !important;
+    color: #000 !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    font-size: 10px;
+    line-height: 1.35;
+  }
+  .thermal-print-root * { color: #000 !important; }
+  .thermal-print-root .thermal-row { display: flex; justify-content: space-between; gap: 8px; }
+  .thermal-print-root .thermal-item { margin-top: 6px; }
+  .thermal-print-root .thermal-separator { border-top: 1px dashed #000; margin: 8px 0; }
+  .thermal-print-root .thermal-center { text-align: center; }
+  .thermal-print-root .thermal-strong { font-weight: 700; }
+  .thermal-print-root .thermal-total { font-size: 14px; font-weight: 700; }
+}
+
 @layer components {
   .container { width: 100%; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
   .flex { min-height: 0; min-width: 0; }
