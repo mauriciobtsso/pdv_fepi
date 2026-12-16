@@ -38,7 +38,7 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 - [x] Adicionar skip link e landmark principal identificável.
 - [x] Garantir item atual com `aria-current="page"` e indicador que não dependa só de cor.
 - [x] Melhorar navegação móvel e fechamento/foco do drawer.
-- [ ] Reduzir ruído visual e manter a navegação compacta.
+- [x] Reduzir ruído visual e manter a navegação compacta.
 
 ### Telas
 
