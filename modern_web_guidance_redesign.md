@@ -64,6 +64,10 @@ No Render, em viewport desktop autenticado, foram comprovados login, skip link, 
 
 A caixa geral permanece desmarcada porque esta sessão não permitiu viewport autenticado móvel nem emulação de `prefers-reduced-motion`/`forced-colors`; portanto, drawer mobile, foco interno, fechamento por rota/Escape/overlay, retorno de foco e essas variantes não foram observados no Render. O `ThemeProvider` publicado permanece com `switchable={false}`, então a alternância de tema não foi exercitada como ação real de usuário. O detalhamento completo está no diário oficial.
 
+### Alternância de tema habilitada — 2026-12-16
+
+O `ThemeProvider` passou a usar `switchable` com tema claro como padrão e persistência da escolha em `localStorage`. O menu do usuário autenticado recebeu a ação acessível `Usar tema escuro`/`Usar tema claro`, com ícone correspondente, atualização da classe `.dark`, `color-scheme` e meta tag já implementadas no contexto. A mudança foi validada com `pnpm check`, `pnpm test` (35 testes), `pnpm build` e `git diff --check`. A homologação visual autenticada da alternância no Render ainda será feita junto com a próxima rodada de qualidade.
+
 ## Diagnóstico inicial
 
 O `legacy-scan` encontrou duas oportunidades:

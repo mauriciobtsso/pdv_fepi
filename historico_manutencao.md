@@ -1413,3 +1413,23 @@ A validação autenticada de desktop para teclado, skip link, foco, landmarks, `
 ### Próximo passo recomendado
 
 Executar a mesma matriz em navegador com viewport autenticado controlável ou aparelho real: drawer mobile aberto, foco interno, fechamento por rota/Escape/overlay/botão, retorno de foco, contraste em claro/escuro, reduced motion e forced colors. Somente após essas evidências a caixa geral de qualidade poderá ser marcada como concluída.
+
+## 2026-12-16 — Alternância persistente de tema habilitada
+
+Atendendo à decisão do projeto, a alternância de tema foi habilitada sem alterar rotas, contratos tRPC, regras de negócio, dados persistentes ou fluxos de autenticação. O `ThemeProvider` passou a receber `switchable`, mantendo o tema claro como padrão e usando `localStorage` para preservar a escolha do usuário entre carregamentos.
+
+O menu do usuário autenticado recebeu uma ação acessível com ícone e rótulo dinâmico: `Usar tema escuro` quando o tema atual é claro e `Usar tema claro` quando o tema atual é escuro. A ação reutiliza o contexto existente, que sincroniza classe `.dark`, `color-scheme` da raiz e `meta[name="color-scheme"]`.
+
+### Validações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece somente o aviso informativo de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+- `legacy-scan`: aprovado com 0 findings, 52 regras, 38 guias e 107 arquivos examinados.
+
+A homologação visual autenticada da alternância no Render permanece para a próxima rodada de qualidade, junto com drawer móvel, reduced motion e forced colors. Nenhuma migration, alteração de banco, limpeza de dados ou operação persistente de homologação foi realizada.
+
+### Próxima prioridade técnica
+
+Com o redesign funcionalmente encerrado e a alternância de tema disponível, a próxima prioridade será retomar as etapas técnicas do projeto e implementar a impressão de comprovante de venda em formato de cupom para impressora térmica. O escopo deverá preservar a venda já registrada e conter somente os dados essenciais do cupom, com layout de largura reduzida, impressão por CSS/HTML, identificação da FEPI/Livraria Ramiro Gama, número e data da venda, operador/terminal quando aplicável, itens, quantidades, valores, subtotal, descontos ou ajustes, total, formas de pagamento, parcelas quando houver e mensagem operacional. A implementação deverá ser planejada antes de alterar o fluxo publicado e não deverá simular emissão fiscal ou integração com impressora sem validação específica.
