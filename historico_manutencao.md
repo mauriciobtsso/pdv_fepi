@@ -1477,3 +1477,20 @@ O serviço publicado `https://pdv-fepi.onrender.com` foi reaberto após o wake-u
 ### Estado da etapa
 
 A publicação e o contrato de leitura do comprovante foram homologados parcialmente no Render. A homologação visual do cupom pelo fluxo de venda e a homologação física em impressora térmica real ou emulador permanecem pendentes. Próxima etapa recomendada: disponibilizar uma reimpressão somente leitura de venda histórica ou executar uma venda controlada explicitamente autorizada, e então observar o diálogo de impressão sem concluir a impressão externa.
+
+## 2026-12-16 — Reimpressão de vendas históricas no cupom térmico
+
+Foi implementada a reimpressão somente leitura de vendas históricas. O `ThermalReceipt` foi extraído para o componente compartilhado `client/src/components/ThermalReceipt.tsx`, preservando o mesmo conteúdo e o mesmo CSS de impressão térmica utilizado pelo comprovante recém-criado no PDV.
+
+A tabela `Vendas por período` dos relatórios passou a exibir a ação `Reimprimir` em cada registro. Ao acioná-la, a interface abre um diálogo, consulta o contrato protegido `pos.receipt` apenas para o `saleId` selecionado e mostra uma confirmação resumida com instituição, número do comprovante, quantidade de itens e total. O botão `Imprimir cupom` chama o diálogo de impressão do navegador e renderiza a área térmica dedicada de 80 mm, sem criar venda, ajuste, auditoria, pagamento ou qualquer outra alteração persistente.
+
+A consulta permanece sob a autorização já existente de `pos.sell`; não foi criado contrato tRPC novo nem migration. A ação não oferece operações de cancelamento, estorno, troca ou devolução, e a mensagem do diálogo informa que a consulta não altera venda, estoque, caixa ou pagamentos.
+
+### Validações
+
+- `pnpm check`: aprovado.
+- `pnpm test`: aprovado, 8 arquivos e 35 testes.
+- `pnpm build`: aprovado; permanece somente o aviso conhecido de bundle frontend acima de 500 kB.
+- `git diff --check`: aprovado.
+
+A etapa seguinte é publicar a alteração e homologar no Render a ação de reimpressão usando uma venda histórica, observando a prévia/diálogo de impressão. A validação física em impressora térmica real ou emulação continua necessária para confirmar largura, quebra de títulos longos e alinhamento final.
