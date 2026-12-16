@@ -58,6 +58,12 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 - [ ] Homologar visualmente no Render sem alterar dados.
 - [ ] Registrar erros, soluções, commits e deploys no diário oficial.
 
+### Evidência parcial da validação autenticada — 2026-12-16
+
+No Render, em viewport desktop autenticado, foram comprovados login, skip link, foco em `main#conteudo-principal`, ordem inicial de Tab, foco visível, landmarks, `aria-current="page"`, estados ARIA do shell, navegação para `/catalogo`, ausência de overflow no viewport disponível e contraste do tema claro. A sessão foi somente leitura e não houve alteração persistente.
+
+A caixa geral permanece desmarcada porque esta sessão não permitiu viewport autenticado móvel nem emulação de `prefers-reduced-motion`/`forced-colors`; portanto, drawer mobile, foco interno, fechamento por rota/Escape/overlay, retorno de foco e essas variantes não foram observados no Render. O `ThemeProvider` publicado permanece com `switchable={false}`, então a alternância de tema não foi exercitada como ação real de usuário. O detalhamento completo está no diário oficial.
+
 ## Diagnóstico inicial
 
 O `legacy-scan` encontrou duas oportunidades:

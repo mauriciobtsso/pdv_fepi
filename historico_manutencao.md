@@ -1381,3 +1381,35 @@ Foi executada a próxima frente do plano de redesign, seguindo as recomendaçõe
 Durante a alteração, o primeiro `pnpm check` encontrou um fechamento JSX excedente no cabeçalho móvel, e o `pnpm build` confirmou o mesmo ponto como expressão incompleta. O fechamento foi removido imediatamente; nenhum fluxo ou contrato foi alterado. Os testes automatizados continuaram aprovados durante o erro de compilação e voltaram a ter o conjunto completo aprovado após a correção.
 
 Validações finais: `pnpm check` aprovado; `pnpm test` aprovado com 8 arquivos e 35 testes; `pnpm build` aprovado com o aviso conhecido de bundle frontend acima de 500 kB; `legacy-scan` aprovado com 0 findings, 52 regras, 38 guias e 107 arquivos; `git diff --check` aprovado. O checklist marcou “Reduzir ruído visual e manter a navegação compacta” como concluído. Nenhuma migration, alteração de banco, limpeza de dados ou homologação persistente foi realizada.
+
+
+## 2026-12-16 — Validação autenticada de teclado, foco, contraste e temas no Render
+
+Foi realizada uma rodada autenticada, somente leitura e sem alterações persistentes no ambiente publicado `https://pdv-fepi.onrender.com`. O login foi concluído com a conta administrativa autorizada após o sistema identificar uma sessão móvel ativa; foi acionada a opção controlada **Encerrar sessão anterior e entrar**. Nenhuma credencial, senha, token ou connection string foi registrada no projeto, no histórico, no Git ou na resposta.
+
+### Evidências confirmadas no ambiente publicado
+
+- O painel autenticado abriu com o usuário administrador e o menu protegido.
+- O skip link `Ir para o conteúdo principal` apareceu como primeiro destino de Tab e, quando ativado, moveu o foco para `main#conteudo-principal`.
+- A ordem inicial de teclado foi observada: foco no skip link, depois no gatilho da barra lateral e, após o salto para o conteúdo, no botão `Abrir catálogo`.
+- O foco visível permaneceu presente nos controles observados.
+- O gatilho da barra lateral expôs `aria-label` e `aria-expanded` coerentes; o estado recolhido foi observado sem erro visual.
+- A rota `/catalogo` carregou autenticada, sem overflow horizontal no viewport disponível, e marcou `Catálogo e estoque` com `aria-current="page"`.
+- Foram observados landmarks principais e o `main#conteudo-principal` com `tabindex="-1"`.
+- No tema claro publicado, o fundo computado foi `rgb(243, 246, 242)` e o título `rgb(23, 52, 45)`, mantendo o contraste visual esperado; a sessão permaneceu somente em leitura.
+- A aplicação preservou a sessão durante a navegação entre visão geral e catálogo, sem alteração de dados.
+
+### Limitações que impedem concluir a caixa geral
+
+- O navegador sandbox desta rodada permaneceu em viewport desktop (`1280x1100`) e não disponibilizou redimensionamento controlado para observar o drawer mobile autenticado aberto.
+- Por consequência, não foram marcados como homologados no Render os comportamentos mobile de abertura, foco interno, fechamento por rota, Escape, overlay e retorno de foco ao gatilho. Esses comportamentos continuam cobertos por implementação Radix e pelas validações locais anteriores, mas não foram observados autenticados neste ambiente publicado.
+- `ThemeProvider` está configurado com `switchable={false}`; portanto não existe alternância de tema como ação real de usuário no fluxo publicado. A classe `.dark` foi apenas inspecionada localmente em rodada anterior, e não deve ser tratada como homologação de alternância autenticada.
+- `prefers-reduced-motion` e `forced-colors` não puderam ser emulados nesta sessão autenticada. Permanecem como validações de agente/navegador controlado, não como falha funcional confirmada.
+
+### Estado da etapa
+
+A validação autenticada de desktop para teclado, skip link, foco, landmarks, `aria-current`, estado do shell e contraste claro foi comprovada. A caixa geral de qualidade do redesign e a homologação visual completa no Render permanecem pendentes e não foram marcadas como concluídas. Nenhum arquivo funcional foi alterado, nenhuma migration foi executada, nenhum dado foi criado/editado/excluído e nenhuma operação de banco foi realizada.
+
+### Próximo passo recomendado
+
+Executar a mesma matriz em navegador com viewport autenticado controlável ou aparelho real: drawer mobile aberto, foco interno, fechamento por rota/Escape/overlay/botão, retorno de foco, contraste em claro/escuro, reduced motion e forced colors. Somente após essas evidências a caixa geral de qualidade poderá ser marcada como concluída.
