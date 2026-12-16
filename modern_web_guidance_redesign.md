@@ -51,8 +51,8 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 
 ### Qualidade
 
-- [ ] Rodar `legacy-scan` novamente.
-- [ ] Rodar `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check`.
+- [x] Rodar `legacy-scan` novamente.
+- [x] Rodar `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check`.
 - [x] Validar viewport 320 px, móvel, tablet e desktop.
 - [ ] Validar teclado, foco, contraste, reduced motion, dark mode e forced colors.
 - [ ] Homologar visualmente no Render sem alterar dados.
