@@ -24,6 +24,12 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -69,9 +75,18 @@
   --accent-foreground: #185547;
   --destructive: #b42318;
   --destructive-foreground: #ffffff;
+  --success: #1d6a4d;
+  --success-foreground: #ffffff;
+  --warning: #896a18;
+  --warning-foreground: #ffffff;
+  --info: #2c6080;
+  --info-foreground: #ffffff;
   --border: #dbe8df;
   --input: #dbe8df;
   --ring: #7fae8c;
+  --surface-raised: #ffffff;
+  --surface-sunken: #edf2ee;
+  --shadow-color: 24 85 71;
   --sidebar: #17342d;
   --sidebar-foreground: #eaf4ed;
   --sidebar-accent: #285e50;
@@ -93,8 +108,17 @@
   --muted-foreground: #b8d1c0;
   --accent: #285e50;
   --accent-foreground: #ffffff;
+  --success: #9dccaa;
+  --success-foreground: #10221e;
+  --warning: #e3bd67;
+  --warning-foreground: #10221e;
+  --info: #8db8d0;
+  --info-foreground: #10221e;
   --border: #2c6555;
   --input: #2c6555;
+  --surface-raised: #17342d;
+  --surface-sunken: #10221e;
+  --shadow-color: 0 0 0;
   --sidebar: #0d1d1a;
   --sidebar-foreground: #edf7ef;
   --sidebar-accent: #21463c;
@@ -121,6 +145,12 @@
 }
 
 @layer components {
+  .surface-card { background: var(--surface-raised); color: var(--card-foreground); border-color: var(--border); }
+  .surface-muted { background: var(--surface-sunken); color: var(--foreground); border-color: var(--border); }
+  .elevation-sm { box-shadow: 0 1px 3px rgb(var(--shadow-color) / 0.08), 0 1px 2px rgb(var(--shadow-color) / 0.04); }
+  .elevation-md { box-shadow: 0 10px 24px rgb(var(--shadow-color) / 0.10), 0 2px 6px rgb(var(--shadow-color) / 0.06); }
+  .skeleton-surface { background: linear-gradient(100deg, var(--muted) 25%, color-mix(in srgb, var(--muted) 72%, var(--background)) 37%, var(--muted) 63%); background-size: 400% 100%; animation: skeleton-shimmer 1.4s ease-in-out infinite; }
+  @keyframes skeleton-shimmer { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
   .skip-link {
     position: fixed;
     inset-block-start: 0.75rem;
@@ -140,6 +170,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .skeleton-surface { animation: none; background: var(--muted); }
 }
 
 @layer components {

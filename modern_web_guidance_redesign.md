@@ -29,8 +29,8 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 - [x] Corrigir o achado `dark-mode-toggle`.
 - [x] Corrigir o achado `ime-safe-enter-submit`.
 - [x] Atualizar viewport, `color-scheme`, foco e alvos de toque.
-- [ ] Padronizar tokens de cor, superfície, borda, sombra e tipografia.
-- [ ] Revisar skeletons e estados de carregamento sem layout shift.
+- [x] Padronizar tokens de cor, superfície, borda, sombra e tipografia.
+- [x] Revisar skeletons e estados de carregamento sem layout shift.
 
 ### Shell e navegação
 
