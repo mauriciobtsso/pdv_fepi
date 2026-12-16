@@ -53,7 +53,7 @@ As fases funcionais estão pausadas. O branch `main` estava limpo e alinhado ao 
 
 - [ ] Rodar `legacy-scan` novamente.
 - [ ] Rodar `pnpm check`, `pnpm test`, `pnpm build` e `git diff --check`.
-- [ ] Validar viewport 320 px, móvel, tablet e desktop.
+- [x] Validar viewport 320 px, móvel, tablet e desktop.
 - [ ] Validar teclado, foco, contraste, reduced motion, dark mode e forced colors.
 - [ ] Homologar visualmente no Render sem alterar dados.
 - [ ] Registrar erros, soluções, commits e deploys no diário oficial.
