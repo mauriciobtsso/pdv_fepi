@@ -1453,3 +1453,27 @@ A solução não simula emissão fiscal, não chama impressora específica, não
 - `legacy-scan`: aprovado com 0 findings, 52 regras, 38 guias e 107 arquivos examinados.
 
 A homologação visual e física do cupom ainda é pendente no Render e em uma impressora térmica real ou emulação de impressão, incluindo conferência de largura, quebra de títulos longos, alinhamento monetário, parcelas e comportamento de venda com desconto/ajuste. Nenhuma venda, estoque, caixa, terminal ou registro financeiro foi criado ou alterado nesta etapa.
+
+
+## 2026-12-16 — Homologação publicada do cupom térmico — somente leitura
+
+O serviço publicado `https://pdv-fepi.onrender.com` foi reaberto após o wake-up do plano gratuito e confirmou a aplicação autenticada na rota `/pdv`. A sessão móvel anterior foi encerrada pelo fluxo controlado de autenticação, sem criar ou alterar registros persistentes.
+
+### Evidências confirmadas no Render
+
+- A aplicação publicada carregou o commit do cupom e abriu autenticada no ambiente de homologação.
+- A rota `/pdv` exibiu o terminal de homologação `HOM-PDV-MXP50AY6`, com sessão/heartbeat expirado e carrinho vazio; nenhuma ação de fechamento, inativação, abertura ou venda foi acionada.
+- A rota `/relatorios` exibiu 4 vendas históricas, totais, meios de pagamento, parcelas, ajustes, reversões e auditoria, confirmando a presença de dados persistentes de homologação para consulta.
+- A consulta protegida `pos.receipt` foi exercitada em modo somente leitura para a venda existente `60001` e respondeu HTTP 200 com comprovante, instituição, operador, terminal, item, pagamentos múltiplos e reversões. O retorno confirmou, entre outros campos, a instituição `Livraria Ramiro Gama`, operador, terminal `HOM-PDV-MXP50AY6`, item, subtotal, desconto, total, pagamentos de débito e status `cancelled`.
+- Nenhuma credencial, senha, token ou connection string foi registrada no histórico, no projeto, no Git ou na resposta.
+
+### Limitações da homologação publicada
+
+- O PDV publicado não expõe uma ação de reimpressão de vendas históricas na tela de relatórios; por isso, não foi possível abrir visualmente o componente `ThermalReceipt` usando a venda já existente sem criar uma nova operação.
+- Não foi aberto nem concluído o diálogo nativo de impressão do navegador, e não houve impressora térmica física ou emulação disponível nesta rodada. Assim, largura de 80 mm, quebra de títulos longos, alinhamento monetário e renderização final continuam pendentes de validação visual/física.
+- A consulta realizada usou uma venda cancelada de homologação para verificar o contrato e os dados retornados; não deve ser interpretada como validação de impressão de venda concluída.
+- Nenhuma venda, item, pagamento, desconto, ajuste, estoque, caixa, terminal ou registro financeiro foi criado, editado, cancelado, estornado ou excluído nesta etapa.
+
+### Estado da etapa
+
+A publicação e o contrato de leitura do comprovante foram homologados parcialmente no Render. A homologação visual do cupom pelo fluxo de venda e a homologação física em impressora térmica real ou emulador permanecem pendentes. Próxima etapa recomendada: disponibilizar uma reimpressão somente leitura de venda histórica ou executar uma venda controlada explicitamente autorizada, e então observar o diálogo de impressão sem concluir a impressão externa.
